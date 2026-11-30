@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ImageIcon, Plus, X } from "lucide-react"
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { type FilePublic, FilesService } from "@/client"
+import { CarouselFrame, step } from "@/components/Common/CarouselFrame"
 import {
   IMAGE_UPLOAD_ACCEPT,
   isPreviewableImage,
@@ -22,7 +23,7 @@ type Draft = {
   previous: string[]
   photos: Photo[]
   initialIndex: number
-  addingPhotos: boolean
+  hasEmptySlide: boolean
 }
 function photoName(photo: Photo) {
   return photo instanceof File ? photo.name : photo.filename
@@ -94,8 +95,6 @@ export function AttachmentDetail({
   const [dragging, setDragging] = useState(false)
   const [expanded, setExpanded] = useState<Photo | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const selectPhotos = useRef<HTMLButtonElement>(null)
-  const gallery = useRef<HTMLFieldSetElement>(null)
   const uploaded = useRef(new WeakMap<File, FilePublic>())
   const save = useMutation({
     mutationFn: async (change: Draft) => {
@@ -129,12 +128,21 @@ export function AttachmentDetail({
   const editable = saved.isSuccess
   const editing = Boolean(draft && editable)
   const photos = (editable ? (draft?.photos ?? saved.data) : []) ?? []
-  const index = Math.min(selectedIndex, Math.max(photos.length - 1, 0))
+  const hasEmptySlide =
+    editing && (photos.length === 0 || !!draft?.hasEmptySlide)
+  const count = photos.length + Number(hasEmptySlide)
+  const index = Math.min(selectedIndex, Math.max(count - 1, 0))
   const selected = photos[index]
-  const addingPhotos = draft?.addingPhotos
-  useEffect(() => {
-    if (addingPhotos) selectPhotos.current?.focus()
-  }, [addingPhotos])
+  function changeSlide(delta: number) {
+    setSelectedIndex(step(index, delta, count))
+    setMessage("")
+  }
+  const focusEditor = useCallback(
+    (button: HTMLButtonElement | null) => {
+      if (editing) button?.focus({ preventScroll: true })
+    },
+    [editing],
+  )
   const acceptFiles = useCallback(
     (files: FileList | null) => {
       if (!editing || !draft || save.isPending || !files?.length) return
@@ -149,9 +157,12 @@ export function AttachmentDetail({
         return
       }
       setMessage("")
-      setDraft({ ...draft, photos: [...photos, ...batch], addingPhotos: false })
+      setDraft({
+        ...draft,
+        photos: [...photos, ...batch],
+        hasEmptySlide: false,
+      })
       setSelectedIndex(photos.length)
-      gallery.current?.focus()
     },
     [draft, editing, save.isPending],
   )
@@ -214,9 +225,8 @@ export function AttachmentDetail({
                   initialIndex: index,
                   previous: saved.data.map((p) => p.id),
                   photos: [...saved.data],
-                  addingPhotos: false,
+                  hasEmptySlide: false,
                 })
-                gallery.current?.focus()
               }}
             />
           )
@@ -224,10 +234,8 @@ export function AttachmentDetail({
       </AttachmentHeader>
       {(editing || saved.isError) && sourcePicker}
       <fieldset
-        ref={gallery}
         aria-label="Galería de imágenes"
-        tabIndex={-1}
-        className={`min-w-0 space-y-3 rounded-lg outline-none ${dragging ? "ring-2 ring-primary" : ""}`}
+        className={`min-w-0 rounded-lg ${dragging ? "ring-2 ring-primary" : ""}`}
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes("Files")) {
             event.preventDefault()
@@ -260,92 +268,93 @@ export function AttachmentDetail({
               Reintentar
             </Button>
           </p>
-        ) : selected ? (
-          <div className="relative overflow-hidden rounded-lg border bg-muted/20">
-            <button
-              type="button"
-              className="flex h-[clamp(16rem,55vh,38rem)] w-full cursor-zoom-in items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-              aria-label={`Ampliar ${photoName(selected)}`}
-              onClick={() => setExpanded(selected)}
-            >
-              <GalleryImage photo={selected} />
-            </button>
-            {editing && draft && (
-              <Button
-                variant="secondary"
-                size="icon"
-                className="absolute right-2 top-2 size-8"
-                title="Quitar foto"
-                aria-label={`Quitar ${photoName(selected)}`}
-                disabled={save.isPending}
-                onClick={() => {
-                  setMessage("")
-                  setSelectedIndex(
-                    Math.max(0, Math.min(index, photos.length - 2)),
-                  )
-                  setDraft({
-                    ...draft,
-                    photos: photos.filter((_, n) => n !== index),
-                  })
-                }}
-              >
-                <X />
-              </Button>
-            )}
-          </div>
-        ) : !editing ? (
-          <div className="flex min-h-48 flex-col items-center justify-center gap-2 rounded-lg border bg-muted/20 text-sm text-muted-foreground sm:min-h-56">
-            <ImageIcon aria-hidden="true" className="size-8" />
-            {saved.isPending ? "Cargando fotos…" : "Sin fotos"}
-          </div>
-        ) : null}
-        {photos.length > 1 && (
-          <fieldset
-            aria-label="Miniaturas"
-            className="flex min-w-0 gap-2 overflow-x-auto py-1"
+        ) : (
+          <CarouselFrame
+            item="Foto"
+            current={index}
+            count={count}
+            onStep={changeSlide}
+            cornerAction={
+              editing &&
+              draft &&
+              selected && (
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="size-8"
+                  title="Quitar foto"
+                  aria-label={`Quitar ${photoName(selected)}`}
+                  disabled={save.isPending}
+                  onClick={() => {
+                    setMessage("")
+                    setSelectedIndex(
+                      Math.max(0, Math.min(index, photos.length - 2)),
+                    )
+                    setDraft({
+                      ...draft,
+                      photos: photos.filter((_, n) => n !== index),
+                    })
+                  }}
+                >
+                  <X />
+                </Button>
+              )
+            }
+            className={`w-full overflow-hidden rounded-lg bg-muted/20 ${photos.length ? "h-[clamp(16rem,55vh,38rem)]" : "h-56 sm:h-64"}`}
           >
-            {photos.map((photo, n) => (
+            {selected ? (
+              <>
+                <button
+                  ref={focusEditor}
+                  type="button"
+                  className="flex size-full cursor-zoom-in items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  aria-label={`Ampliar ${photoName(selected)}`}
+                  onClick={() => setExpanded(selected)}
+                >
+                  <GalleryImage photo={selected} />
+                </button>
+                {editing && draft && photos.length < capacity && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="absolute left-2 top-2 bg-background/95"
+                    onClick={() => {
+                      setDraft({ ...draft, hasEmptySlide: true })
+                      setSelectedIndex(photos.length)
+                    }}
+                    disabled={save.isPending}
+                  >
+                    <Plus /> Añadir fotos
+                  </Button>
+                )}
+              </>
+            ) : hasEmptySlide ? (
               <button
-                key={photo instanceof File ? n : photo.id}
+                ref={focusEditor}
                 type="button"
-                aria-label={`Ver foto ${n + 1}: ${photoName(photo)}`}
-                aria-pressed={n === index}
-                onClick={() => setSelectedIndex(n)}
-                className="flex h-14 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-md border-2 border-transparent bg-muted/30 hover:border-muted-foreground/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary sm:h-16 sm:w-20"
+                className="flex size-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-12 py-4 hover:border-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                disabled={save.isPending}
+                onClick={() => input.current?.click()}
               >
-                <GalleryImage photo={photo} />
+                <ImageIcon
+                  aria-hidden="true"
+                  className="size-8 text-muted-foreground"
+                />
+                <span className="text-sm font-medium">Seleccionar fotos</span>
+                <span className="max-w-sm text-sm text-muted-foreground">
+                  Arrastra y suelta fotos aquí, o copia una imagen con Ctrl+C y
+                  pégala con Ctrl+V.
+                </span>
               </button>
-            ))}
-          </fieldset>
+            ) : (
+              <div className="flex size-full flex-col items-center justify-center gap-2 rounded-lg border text-sm text-muted-foreground">
+                <ImageIcon aria-hidden="true" className="size-8" />
+                {saved.isPending ? "Cargando fotos…" : "Sin fotos"}
+              </div>
+            )}
+          </CarouselFrame>
         )}
-        {editing &&
-          draft &&
-          photos.length < capacity &&
-          (selected && !addingPhotos ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setDraft({ ...draft, addingPhotos: true })}
-              disabled={save.isPending}
-            >
-              <Plus /> Añadir fotos
-            </Button>
-          ) : (
-            <button
-              ref={selectPhotos}
-              type="button"
-              className="flex min-h-48 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-4 hover:border-primary focus-visible:outline-ring sm:min-h-56"
-              disabled={save.isPending}
-              onClick={() => input.current?.click()}
-            >
-              <ImageIcon
-                aria-hidden="true"
-                className="size-8 text-muted-foreground"
-              />
-              <span className="text-sm font-medium">Seleccionar fotos</span>
-            </button>
-          ))}
         {editing && (
           <input
             ref={input}

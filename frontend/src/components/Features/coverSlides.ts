@@ -89,7 +89,3 @@ export function withDrafts(
     }
   })
 }
-
-/** Next index, wrapping around at both ends. */
-export const step = (index: number, delta: number, count: number) =>
-  count ? (((index + delta) % count) + count) % count : 0

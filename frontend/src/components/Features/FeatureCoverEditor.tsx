@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 
 import type { FeatureCover3D, FeatureDetail, FilePublic } from "@/client"
 import { FeatureFaceWarning } from "@/components/Catalog/CatalogWarnings"
+import { CarouselFrame, useCarousel } from "@/components/Common/CarouselFrame"
 import { FileUpload } from "@/components/Common/FileUpload"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,17 +15,16 @@ import {
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useFeaturePreview } from "@/hooks/useFeaturePreview"
-import { CAD_COVER_BACKGROUND } from "./cadCover"
 import { CadCoverEditor } from "./CadCoverEditor"
-import { CoverButton, RetryCoverButton } from "./CoverButton"
+import { COVER_SIZE, CoverButton, RetryCoverButton } from "./CoverButton"
 import { COVER_EDITOR_ROWS, CoverDialog } from "./CoverDialog"
+import { CAD_COVER_BACKGROUND } from "./cadCover"
 import { ASSET_KIND_LABELS } from "./constants"
 import {
   type CoverDraft,
   type CoverSlide,
   coverPieceLabel,
 } from "./coverSlides"
-import { CarouselFrame, useCarousel } from "./FeatureCover"
 
 interface CoverEditorProps {
   feature?: FeatureDetail
@@ -80,6 +80,7 @@ export function FeatureCoverEditor({
       <div className="flex w-fit shrink-0 flex-col gap-2">
         {slide ? (
           <CarouselFrame
+            className={COVER_SIZE}
             code={coverPieceLabel(feature, slide)}
             current={current}
             count={slides.length}

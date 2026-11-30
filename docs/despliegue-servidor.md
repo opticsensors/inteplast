@@ -79,7 +79,7 @@ El token delegado de Eduard, renovado desde la instalación local con el mismo r
 pasó de `Files.Read, User.Read, email, openid, profile` a incluir `Files.Read.All`.
 Pablo ha podido abrir modelos 3D en la web. En sus capturas del catálogo, 3 de 10 piezas
 mostraban miniatura y 7 aparecían sin ella. La causa de las miniaturas en su sesión
-sigue por confirmar. Fortinet sigue pendiente con IT.
+seguía por confirmar ese día. IT tenía entonces abierta la incidencia de Fortinet.
 
 **Cierre de la incidencia de miniaturas.** Tras el despliegue de `7fe7ca0`, Pablo confirmó que ya ve bien las portadas en producción.
 
@@ -92,10 +92,10 @@ Causas que se consideraban para el 403:
    y Graph le deniega el recorrido desde la raíz de la unidad. Se corregiría guardando la
    carpeta en **Admin → SharePoint**, que accede por identificador.
 
-No guardar la carpeta en Admin hasta que IT resuelva lo de Fortinet. Al cambiar a acceso por
-identificador cambia la clave de versión (`sharepoint.py:201-202`), y la web volvería a descargar
-los originales. Con el bloqueo actual también dejarían de abrirse los de Eduard. Admin no
-permite quitar la selección: para deshacerla hace falta acceso por SSH.
+El 25/11 se aplazó el cambio de carpeta en Admin porque el acceso por identificador cambia la
+clave de versión y la web vuelve a descargar los originales. La comprobación TLS del 30/11
+figura en el [seguimiento del plano 3214](#error-503-al-descargar-planos-de-sharepoint).
+Para volver desde una carpeta guardada en Admin a la configuración inicial del servidor hace falta acceso por SSH.
 
 **Actualización de Planos del 23/11.** Se desplegó el código `8dbadfb`. Desde el PC se verificaron
 por HTTPS la salud de la API, el parámetro de página y el campo de giro de las miniaturas,
@@ -129,20 +129,28 @@ la base de datos del servidor y conservar sus volúmenes para mantener las ficha
 
 ## Error 503 al descargar planos de SharePoint
 
-**Incidencia abierta a 26/11/2026.** Eduard ya envió la solicitud a IT de Eurecat y está a la espera de respuesta.
+**Resuelto el 30/11/2026.** Eduard abrió el plano `R-2718, R-2971_C11692_rev.B.pdf` desde
+la ficha de la pieza 3214 en producción y confirmó que el visor lo muestra correctamente.
+Eduard ejecutó en el servicio `backend` del proyecto Docker `inteplast` esta petición con el
+mismo cliente HTTPS que utiliza la aplicación para los originales:
+
+```python
+from app.sharepoint import client
+r = client().head("https://eurecatcloud-my.sharepoint.com/", timeout=15)
+```
+
+La salida fue `TLS OK | SharePoint respondió HTTP 302`. La conexión a ese dominio completó
+la verificación TLS que había fallado el 26/11. La comprobación en la ficha acredita la
+visualización del plano. Se desconoce si en esa apertura el PDF se sirvió desde la caché.
+
+**Diagnóstico del 26/11/2026.** Eduard comunicó la incidencia a IT de Eurecat.
 
 Se reprodujo el 503 de la pieza 3214 con el plano `R-2718, R-2971_C11692_rev.B.pdf`. Desde el
 contenedor de producción, Microsoft Graph localizó el archivo y devolvió su enlace de descarga.
 Al conectar con `eurecatcloud-my.sharepoint.com`, el backend recibió un certificado emitido por
 Fortinet (`FG6H1ETB19903076`) y rechazó la conexión con el error TLS
 `20: unable to get local issuer certificate`. La cadena de confianza de la inspección TLS
-de Fortinet es la causa confirmada del 503 en este plano.
-
-El bloqueo se ha comunicado a Ángel (IT). IT puede excluir ese tráfico de la inspección
-o facilitar el certificado raíz corporativo para que el servidor y el contenedor puedan
-validar la cadena. Cuando IT aplique el cambio, repetir la descarga
-directa del mismo PDF desde el contenedor con la verificación TLS activa y comprobar que
-el plano abre desde la ficha 3214 en la web de producción antes de cerrar la incidencia.
+de Fortinet fue la causa confirmada del 503 en este plano.
 
 ## Desplegar desde el PC
 

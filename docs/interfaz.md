@@ -292,13 +292,16 @@ original en SharePoint y la carpeta con reloj abre su histórico cuando está di
 Si hay varios directorios de histórico, el icono permite elegir por nombre. El lápiz queda
 el último y abre la edición de la galería o de los archivos de la pieza. Cada icono tiene
 un nombre accesible y una descripción al pasar el puntero.
-Molde, Moldflow y Pieza real abren la misma galería. Cuando está vacía, un único recuadro
-muestra el icono de imagen del catálogo y «Sin fotos». La foto seleccionada ocupa el
-recuadro principal y se amplía al pulsarla. A partir de dos fotos, una tira de miniaturas
-debajo permite elegir cuál ver. En edición se puede pulsar todo el recuadro vacío para
-seleccionar fotos. Si ya hay fotos, «+ Añadir fotos» muestra debajo el mismo recuadro.
-Al pulsar el recuadro se abre el selector de archivos. Al incorporar las fotos, el recuadro
-se cierra. También se pueden arrastrar o pegar imágenes en edición, hasta ocho en total.
+Molde, Moldflow y Pieza real comparten el carrusel de Features en la propia página.
+En consulta, el recuadro vacío muestra el icono de imagen del catálogo y «Sin fotos».
+La foto se amplía al pulsarla. Desde dos fotos aparecen el contador y las flechas.
+También se puede navegar con el teclado o deslizando en una pantalla táctil.
+En edición, la × para quitar la foto ocupa la esquina superior derecha, junto al contador
+que queda a su izquierda. «+ Añadir fotos» abre una única posición vacía al final del carrusel.
+Se puede retroceder a las fotos y volver a esa posición con las flechas. Una galería vacía
+empieza directamente en ella. En el centro se pueden seleccionar archivos y se indica cómo
+arrastrar y soltar fotos o copiar una imagen con Ctrl+C y pegarla con Ctrl+V.
+Al incorporar fotos se muestra la primera nueva. El límite es de ocho fotos por galería.
 Guardar aplica el borrador y Cancelar lo descarta. La edición requiere sesión activa y acceso
 a las fuentes de la pieza. Archivos permite abrir la galería de una pieza
 incluso antes de vincular un STL, un fichero de molde o un estudio de Moldflow.
