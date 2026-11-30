@@ -1,5 +1,9 @@
 # Próximos pasos
 
+## Pendiente en la web · Acceso general a SharePoint
+
+Añadir **Abrir carpeta de SharePoint** debajo de **Catálogo** en el menú lateral para cualquier usuario con sesión iniciada. El enlace abrirá en otra pestaña la carpeta general de originales configurada en **Admin → SharePoint**. Si un administrador cambia la carpeta, el enlace apuntará al nuevo destino. SharePoint aplicará los permisos de cada usuario.
+
 ## Siguiente paso con INTEPLAST · Contenido de los ficheros · 30/11/2026
 
 La copia `Exemples reestructurados` ya está preparada. Eduard tiene pendiente su revisión en detalle. El siguiente paso es acordar con INTEPLAST cómo documentar las **mediciones en los Excel**, las **acciones en los PowerPoint de correcciones** y las **cotas y revisiones en los planos** para que la aplicación pueda relacionar y extraer esos datos de forma fiable.

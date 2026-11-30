@@ -880,6 +880,10 @@ async function referencePiece(t) {
 
 test("reference changes stay in the draft, survive membership updates and cancel together", async (t) => {
   const page = await referencePiece(t)
+  const attachments = page.locator("#archivos")
+  await expect(attachments.getByRole("textbox")).toHaveCount(0)
+  await expect(attachments.getByRole("button", { name: /principal/i })).toHaveCount(0)
+  await expect(attachments).not.toContainText(/original\.step|DRW\.pdf/)
   await expect(page.getByRole("link", { name: /^Descargar / })).toHaveCount(0)
   await expect(page.getByRole("group", { name: /^Fichero / })).toHaveCount(2)
   await expect(
@@ -890,30 +894,30 @@ test("reference changes stay in the draft, survive membership updates and cancel
     route.fulfill({ json: { path: selectedPath } }),
   )
   await page
-    .getByRole("button", { name: "Cambiar original.step", exact: true })
+    .getByRole("button", { name: "Cambiar CAD pieza", exact: true })
     .click()
   await expect(
-    page.getByRole("button", { name: "Cambiar original.step", exact: true }),
+    page.getByRole("button", { name: "Cambiar CAD pieza", exact: true }),
   ).toBeVisible()
   selectedPath = "Other/invalid.step"
   await page
-    .getByRole("button", { name: "Cambiar original.step", exact: true })
+    .getByRole("button", { name: "Cambiar CAD pieza", exact: true })
     .click()
   await expect(page.getByRole("alert")).toHaveText(
     "Selecciona un archivo dentro de la carpeta de esta pieza.",
   )
   selectedPath = "3212 Pump Housing/replacement.step"
   await page
-    .getByRole("button", { name: "Cambiar original.step", exact: true })
+    .getByRole("button", { name: "Cambiar CAD pieza", exact: true })
     .click()
   await expect(
     page.getByRole("button", {
-      name: "Cambiar replacement.step",
+      name: "Cambiar CAD pieza",
       exact: true,
     }),
   ).toBeVisible()
   await page
-    .getByRole("button", { name: "Quitar DRW.pdf", exact: true })
+    .getByRole("button", { name: "Quitar Plano 2D", exact: true })
     .click()
   await page
     .getByRole("textbox", { name: "Nombre de la pieza" })
@@ -922,7 +926,7 @@ test("reference changes stay in the draft, survive membership updates and cancel
   await expect(page.getByText("Sin features vinculados.")).toBeVisible()
   await expect(
     page.getByRole("button", {
-      name: "Cambiar replacement.step",
+      name: "Cambiar CAD pieza",
       exact: true,
     }),
   ).toBeVisible()
@@ -942,10 +946,10 @@ test("reference changes stay in the draft, survive membership updates and cancel
   ).toBeVisible()
   await page.getByRole("button", { name: "Editar pieza", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: "Cambiar original.step", exact: true }),
+    page.getByRole("button", { name: "Cambiar CAD pieza", exact: true }),
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Quitar DRW.pdf", exact: true }),
+    page.getByRole("button", { name: "Quitar Plano 2D", exact: true }),
   ).toBeEnabled()
 })
 
@@ -957,11 +961,11 @@ test("reference save failure keeps the draft and retry saves header and files wi
     route.fulfill({ json: { path: selectedPath } }),
   )
   await page
-    .getByRole("button", { name: "Cambiar original.step", exact: true })
+    .getByRole("button", { name: "Cambiar CAD pieza", exact: true })
     .click()
   await expect(
     page.getByRole("button", {
-      name: "Cambiar replacement.step",
+      name: "Cambiar CAD pieza",
       exact: true,
     }),
   ).toBeVisible()
@@ -970,10 +974,10 @@ test("reference save failure keeps the draft and retry saves header and files wi
     .getByRole("button", { name: "Añadir Escaneo", exact: true })
     .click()
   await expect(
-    page.getByRole("button", { name: "Cambiar scan.stl", exact: true }),
+    page.getByRole("button", { name: "Cambiar Escaneo", exact: true }),
   ).toBeVisible()
   await page
-    .getByRole("button", { name: "Quitar DRW.pdf", exact: true })
+    .getByRole("button", { name: "Quitar Plano 2D", exact: true })
     .click()
   await page
     .getByRole("textbox", { name: "Nombre de la pieza" })
@@ -989,7 +993,7 @@ test("reference save failure keeps the draft and retry saves header and files wi
   )
   await expect(
     page.getByRole("button", {
-      name: "Cambiar replacement.step",
+      name: "Cambiar CAD pieza",
       exact: true,
     }),
   ).toBeVisible()
@@ -1008,7 +1012,7 @@ test("reference save failure keeps the draft and retry saves header and files wi
     .click()
   await page.waitForFunction(() => Boolean(window.review.releasePartSave))
   await expect(
-    page.getByRole("button", { name: "Cambiar replacement.step", exact: true }),
+    page.getByRole("button", { name: "Cambiar CAD pieza", exact: true }),
   ).toBeDisabled()
   await expect(
     page.getByRole("button", { name: "Cancelar", exact: true }),

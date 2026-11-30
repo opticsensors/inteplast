@@ -481,7 +481,7 @@ test("with SharePoint the folder is chosen inside the application, without the W
   )
 })
 
-test("new piece is an empty labelled page; folder proposals, arbitrary named files and features are drafts until creation", async (t) => {
+test("new piece shows attachment types and keeps folder selections and features as drafts until creation", async (t) => {
   const page = await mount(t)
   await expect(page.getByRole("dialog")).toHaveCount(0)
   await expect(page.getByLabel("Nombre de la pieza")).toHaveValue("")
@@ -513,17 +513,15 @@ test("new piece is an empty labelled page; folder proposals, arbitrary named fil
   })
   await choose(page)
   await expect(page.getByLabel("Código de la pieza")).toHaveValue("9001")
-  for (const name of ["part.step", "scan.stl"]) {
-    const row = page.getByRole("group", { name: `Fichero ${name}`, exact: true })
-    await expect(row.getByRole("button", { name: `Cambiar ${name}` })).toBeEnabled()
-    await expect(row.getByRole("textbox")).toHaveCount(0)
-    await expect(row.getByRole("button", { name: /como principal/ })).toHaveCount(0)
-    await expect(row.getByText(name, { exact: true })).toHaveCount(0)
-  }
-  for (const name of ["mold.step", "drawing.pdf"])
+  const attachments = page.locator("#archivos")
+  for (const label of ["CAD pieza", "Escaneo", "CAD molde", "Plano 2D"]) {
     await expect(
-      page.getByLabel(`Nombre de ${name}`, { exact: true }),
-    ).toHaveValue(name)
+      attachments.getByRole("button", { name: `Cambiar ${label}`, exact: true }),
+    ).toBeEnabled()
+  }
+  await expect(attachments.getByRole("textbox")).toHaveCount(0)
+  await expect(attachments.getByRole("button", { name: /principal/i })).toHaveCount(0)
+  await expect(attachments).not.toContainText(/\.(step|stl|pdf)/i)
   await page.getByLabel("Nombre de la pieza").fill("New Housing")
   await page
     .getByLabel("Descripción (opcional)")
@@ -539,27 +537,18 @@ test("new piece is an empty labelled page; folder proposals, arbitrary named fil
   await page
     .getByRole("button", { name: "Añadir fichero", exact: true })
     .click()
-  const newFile = page.getByRole("group", { name: "Fichero alternative.step", exact: true })
-  await expect(newFile.getByText("CAD molde", { exact: true })).toBeVisible()
+  await expect(attachments.getByRole("group", { name: "Fichero CAD molde", exact: true })).toHaveCount(2)
   await expect(page.locator("#archivos [aria-haspopup]")).toHaveCount(0)
-  await page
-    .getByLabel("Nombre de alternative.step", { exact: true })
-    .fill("Molde de revisión")
-  await page
-    .getByRole("button", { name: "Usar Molde de revisión como principal" })
-    .click()
-  await expect(
-    page.getByRole("button", { name: "Usar Molde de revisión como principal" }),
-  ).toHaveAttribute("aria-pressed", "true")
+  await expect(attachments.locator("svg.lucide-star")).toHaveCount(0)
   await page.route("**/__native-picker", (route) =>
     route.fulfill({ json: { path: "9001 New housing/sub/notes.txt" } }),
   )
   await page
     .getByRole("button", { name: "Añadir fichero", exact: true })
     .click()
-  await page
-    .getByLabel("Nombre de notes.txt", { exact: true })
-    .fill("Notas del cliente")
+  await expect(attachments.getByRole("button", { name: "Cambiar Documento / Otro" })).toBeEnabled()
+  await expect(attachments.getByRole("textbox")).toHaveCount(0)
+  await expect(attachments).not.toContainText("notes.txt")
   assert.equal(
     await page.evaluate(() => window.review.registrationRequests?.length ?? 0),
     0,
@@ -613,7 +602,8 @@ test("new piece is an empty labelled page; folder proposals, arbitrary named fil
     registered.files.find((file) => file.primary && file.kind === "part").name,
     "part.step",
   )
-  assert.equal(registered.files.find((file) => file.primary && file.kind === "mold").name, "Molde de revisión")
+  assert.equal(registered.files.find((file) => file.primary && file.kind === "mold").name, "mold.step")
+  assert.equal(registered.files.find((file) => file.name === "alternative.step").primary, false)
   assert.deepEqual(registered.feature_ids, ["feature-one"])
   await page.evaluate(() => window.review.releaseRefresh())
   await expect(
@@ -747,7 +737,7 @@ test("leaving a dirty piece requests discard, and save failure keeps all editabl
     "9001 New housing",
   )
   await expect(
-    page.getByRole("button", { name: "Cambiar part.step", exact: true }),
+    page.getByRole("button", { name: "Cambiar CAD pieza", exact: true }),
   ).toBeEnabled()
   await page
     .getByRole("link", { name: "Catálogo", exact: true })

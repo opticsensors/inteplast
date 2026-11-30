@@ -293,8 +293,9 @@ lectura correcta, del que salen las etiquetas del catálogo y los nombres de hoj
 componentes (24/11/2026). Contrato de selección, archivos y guardado en
 [Uso en la ficha de pieza](ficheros-externos.md#uso-en-la-ficha-de-pieza).
 
-«Añadir fichero» usa el botón con Plus, borde y tamaño de «Añadir feature». Los tipos
-con nombre editable lo muestran debajo. En consulta la fila muestra el tipo y el tamaño.
+«Añadir fichero» usa el botón con Plus, borde y tamaño de «Añadir feature». En edición,
+cada fila se identifica por el tipo de adjunto y el icono de carpeta permite sustituir el fichero.
+En consulta la fila muestra el tipo y el tamaño.
 Las páginas de adjuntos reúnen sus acciones a la derecha del título. La carpeta abre el
 original en SharePoint y la carpeta con reloj abre su histórico cuando está disponible.
 Si hay varios directorios de histórico, el icono permite elegir por nombre. El lápiz queda
@@ -430,12 +431,9 @@ que hay que confirmar para la nueva carpeta.
 El registro técnico de lectura identifica hoja y primeras filas rechazadas y distingue
 plantillas vacías de pendientes relevantes. No se muestra en la ficha de pieza.
 
-La estrella de Archivos permite elegir un principal en «Plano 2D» y «CAD molde». No certifica
-el documento ni representa un principal por componente. Los enlaces de las cotas usan la
-asignación guardada de componente y revisión. Al elegir carpeta, la ficha conserva los
-planos reconocidos. Si hay varias alternativas, la estrella queda vacía al guardar y
-reabrir. Un único `.icp` vecino puede desempatar copias del plano idénticas en contenido.
-En edición, la estrella permite elegir o retirar el principal.
+Los enlaces de las cotas usan la asignación guardada de componente y revisión. Al elegir
+carpeta, la ficha conserva los planos reconocidos. Un único `.icp` vecino puede desempatar
+copias del plano idénticas en contenido.
 
 La lectura del 26/10/2026 ha contrastado `CatalogPage`, `FeatureSearch`, `FeatureForm`,
 `NoteList`, `FeaturePartEvidence`, `PartDetailPage`, `PartFiles`, `MetrologyPage`,

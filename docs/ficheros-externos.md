@@ -23,9 +23,7 @@ Desde el 22/09/2026 los archivos pertenecen a la **pieza** y se gestionan en su 
    contenido. En una pieza nueva se proponen también título y código; en una existente se
    conservan los que ya tiene.
 2. Al editar **Archivos**, cada fila muestra el tipo detectado como etiqueta fija, el botón de carpeta
-   para elegir otro archivo y la papelera para quitarlo de la lista. En CAD pieza y
-   Escaneo, la carpeta sustituye el archivo de esa fila. Los demás tipos permiten
-   editar el nombre bajo el tipo. La estrella indica el principal en Plano 2D y CAD molde.
+   para sustituir el archivo de esa fila y la papelera para quitarlo de la lista.
    **Añadir fichero**
    incorpora más archivos, y CAD, Escaneo, Molde y Plano 2D aparecen aunque estén vacíos.
    Solo se admiten archivos dentro de la carpeta de la pieza. El tipo se propone por la

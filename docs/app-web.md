@@ -18,7 +18,7 @@
 «Usar carpeta de la pieza» conserva los planos reconocidos aunque falte evidencia para
 elegir el principal. En carpetas de soporte o corrección también comprueba los PDF
 identificados por `DRW` o `ballooned` mediante el identificador del dibujo o una copia
-contrastada. Al guardar se respeta la selección explícita de la estrella, incluso vacía.
+contrastada. El editor conserva el principal registrado, incluso cuando la selección está vacía.
 
 **22/09/2026:** **Catálogo** reúne piezas y features en `/features`, con cotas solo cuando
 se escribe en el buscador. Nueva pieza y Nuevo feature están juntos. Cada pieza tiene ficha
@@ -36,8 +36,8 @@ caducables en el texto. Plegar el punto mantiene las subidas y borradores pendie
 
 El alta se hace en **Catálogo → Nueva pieza** (`/parts/nueva`), en una ficha común con
 la edición y el diseño de Features. La carpeta seleccionada en Windows propone nombre,
-código y cuatro referencias. Se pueden añadir más ficheros de esa carpeta, escoger su
-tipo, darles un nombre visible y elegir el principal de cada tipo de referencia.
+código y cuatro referencias. Cada adjunto muestra su tipo y se puede sustituir desde el
+icono de carpeta de su fila. También se pueden añadir otros ficheros de esa carpeta.
 Crear guarda la ficha y lee las mediciones. Con `ASSETS_FOLDER_LAYOUT=legacy` incorpora
 CSV CMM y tablas PPAP XLS/XLSX. Con `ASSETS_FOLDER_LAYOUT=structured` lee los Excel
 internos de la carpeta preparada, conserva la revisión de la hoja y separa las variantes
@@ -594,7 +594,7 @@ lista pero se escribía en otro sitio. Ahora **se escribe donde se lee**:
 | | Antes | Ahora |
 |---|---|---|
 | Warning / lesson | Fila con el título + lápiz → modal con título y cuerpo | **Título editable en la fila** y desplegable con el cuerpo dentro, editable ahí mismo |
-| Archivo de una pieza | Fila con el nombre + lápiz → modal con tipo, pieza y fichero | **Editar pieza** muestra el tipo detectado y permite elegir el archivo desde la carpeta de su fila. Los tipos distintos de CAD pieza y Escaneo también admiten nombre editable. Se guarda con la cabecera. |
+| Archivo de una pieza | Fila con el nombre + lápiz → modal con tipo, pieza y fichero | **Editar pieza** muestra el tipo detectado. El icono de carpeta permite elegir el archivo y **Guardar** aplica el cambio con la cabecera. |
 | Añadir | Modal vacía que hay que rellenar y confirmar | Crea la fila en el momento, abierta y con el texto seleccionado para escribir encima |
 
 Las notas mantienen el botón de borrar y edición en línea. Los archivos de la pieza agrupan
