@@ -190,17 +190,12 @@ Las demás piezas, Bolt Eye incluido, solo tienen `-00`. **No se elige una varia
 3. **Qué son `Customer/3206-00_intern.121.xls` y `.122`.** Son los únicos dos muestreos que no tienen copia en `Interns`.
 4. **Si adoptan la estructura** para los informes nuevos, tras ver la prueba.
 
-**Pendiente en la app:**
+**Aplicado en la prueba local del 30/11/2026** con `ASSETS_FOLDER_LAYOUT=structured`. [Resultados en las 21 piezas](lectura-local-piezas-2026-11-30.md).
 
-1. Leer los informes internos de una sola ubicación por pieza según la regla anterior. Comprobar los dos esquemas con 3205 (Interns y Customer) y 3212 (Excel en raíz y CSV en soportes).
-2. Leer la variante del nombre y separar sus historiales. Hoy `3168-00_intern.01.xls` y `3168-10_intern.01.xls` quedan juntos como muestreo 01; si sus valores difieren, salen como series aparte con el nombre del archivo.
-3. Avisar de los Excel sin muestreo reconocible en la ubicación de referencia y de los muestreos con más de un Excel interno para una misma variante.
-4. **Usar el CSV solo como comprobación (decisión 3).** El código actual todavía da prioridad al CSV de la CMM cuando cubre la misma cota, muestreo y cavidad. Hay que cambiarlo así:
-   - las medidas salen siempre del Excel;
-   - el CSV no rellena cotas que falten en el Excel;
-   - si el CSV da otro valor para la misma cota, muestreo y cavidad, se muestra un aviso con los dos valores y su origen (archivo, hoja y celda, o línea del CSV).
-
-   **Límite que hay que tener en cuenta:** el CSV nombra los elementos con el identificador de la máquina, no con el número de cota del plano. Esa correspondencia solo está resuelta para el piloto de la 3212. En las demás piezas solo se compara cuando la cota se identifique sin ambigüedad. Si no, no se avisa y se anota como comprobación no disponible. Antes de implementarlo, contar en las 4 piezas con CSV (3167, 3197, 3212 y 3233) cuántas cotas del Excel tienen su elemento identificable en el CSV.
+1. Si existe `Metrologia/Interns/`, los informes proceden de ahí, incluso cuando está vacía. En su ausencia se leen los Excel del primer nivel de Metrología. Se excluyen los Excel de cliente y de soporte.
+2. El muestreo conserva la variante que indica el nombre. Por ejemplo, el intern 01 de la variante `-00` se identifica como `01` y el de `-10` como `01.v10`. La revisión que identifica la hoja tiene prioridad.
+3. Un Excel sin muestreo reconocible queda pendiente. El registro técnico identifica los muestreos con varios libros. Las series con valores discrepantes mantienen el archivo de origen. La elección de una edición de referencia corresponde a INTEPLAST.
+4. Los valores de la gráfica proceden del Excel. El CSV es opcional y permite contrastar una lectura cuando coinciden de forma unívoca el muestreo con su variante, la cavidad, la condición, las cotas y el nominal. El registro técnico recoge las diferencias con ambos valores y sus orígenes. Queda pendiente cuantificar cuántos elementos de máquina se pueden asociar a cotas en cada pieza.
 
 | Nivel | Qué debe poder recuperarse del Excel | Cómo preparar los casos actuales |
 |---|---|---|

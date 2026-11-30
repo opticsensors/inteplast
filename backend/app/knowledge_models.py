@@ -249,6 +249,8 @@ class DrawingPublic(JobPublic):
 
 
 DrawingMarkStatus = Literal[
+    "not_analyzed",
+    "verified_icp",
     "pending",
     "unavailable",
     "balloons",

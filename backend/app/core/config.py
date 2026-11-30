@@ -86,6 +86,7 @@ class Settings(BaseSettings):
     PREVIEW_MEMORY_MB: int = Field(default=8192, ge=1024, le=32768)
     # Optional read-only external source. Its key identifies the dataset, not the PC path.
     ASSETS_ROOT: str | None = None
+    ASSETS_FOLDER_LAYOUT: Literal["legacy", "structured"] = "legacy"
     ASSETS_SOURCE_ID: str = "local-assets"
     ASSETS_SOURCE_NAME: str = "Archivos de referencia"
     # The same dataset read through Microsoft Graph instead of the local folder.

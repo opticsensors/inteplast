@@ -2,12 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { FileText, Loader2, Search } from "lucide-react"
 import { useState } from "react"
 
-import {
-  CatalogService,
-  type DrawingCard,
-  EvidenceService,
-  FilesService,
-} from "@/client"
+import { CatalogService, type DrawingCard, EvidenceService } from "@/client"
 import { partLabel } from "@/components/Features/parts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -39,7 +34,7 @@ function DrawingThumbnail({ card }: { card: DrawingCard }) {
     return (
       <img
         src={absoluteFileUrl(thumbnail.data.url)}
-        alt={`Primera página de ${card.name}`}
+        alt={`Plano de ${partLabel(card.part)}`}
         className="size-full object-contain"
         onError={() => setBroken(true)}
       />
@@ -62,6 +57,8 @@ function DrawingThumbnail({ card }: { card: DrawingCard }) {
 }
 
 const markLabels = {
+  not_analyzed: "Pendiente de analizar",
+  verified_icp: "Globos verificados con .icp",
   pending: "Leyendo plano…",
   unavailable: "Lectura no disponible",
   balloons: "Globos detectados",
@@ -72,43 +69,22 @@ const markLabels = {
 }
 
 function DrawingMarkBadge({ card }: { card: DrawingCard }) {
-  const check = useQuery({
-    queryKey: ["drawing-icp-check", card.file.id, card.file.version],
-    queryFn: () => FilesService.checkDrawingIcp({ fileId: card.file.id }),
-    // The server knows the current .icp of the drawing, the browser does not: ask again
-    // each time Planos opens, never showing a remembered label meanwhile.
-    staleTime: 0,
-    gcTime: 0,
-    // Queued behind other checks: keep asking while the page is open, without a limit
-    // shorter than the server's own time per check.
-    refetchInterval: (query) =>
-      query.state.data?.state === "busy" ? BUSY_RETRY_MS : false,
-    refetchIntervalInBackground: true,
-  })
-  const verified =
-    check.isSuccess && check.data.state === "ready" && check.data.verified
-  const readMarks =
-    check.isError || (check.data?.state === "ready" && !verified)
   const marks = useQuery({
     queryKey: ["drawing-marks", card.file.id, card.file.version],
-    queryFn: () =>
-      EvidenceService.prepareDrawingMarks({ fileId: card.file.id }),
-    enabled: readMarks,
+    queryFn: () => EvidenceService.readDrawingMarks({ fileId: card.file.id }),
     staleTime: 0,
     gcTime: 0,
     refetchInterval: (query) =>
       query.state.data === "pending" ? BUSY_RETRY_MS : false,
   })
-  const status = marks.isError ? "unavailable" : (marks.data ?? "pending")
-  const label = verified
-    ? "Globos verificados con .icp"
-    : markLabels[readMarks ? status : "pending"]
+  const status = marks.isError ? "unavailable" : marks.data
+  if (!status) return null
   return (
     <Badge
       variant="outline"
-      className={`max-w-full truncate font-normal ${verified ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}
+      className={`max-w-full truncate font-normal ${status === "verified_icp" ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"}`}
     >
-      {label}
+      {markLabels[status]}
     </Badge>
   )
 }
@@ -120,7 +96,7 @@ function DrawingTile({
   card: DrawingCard
   onOpen: (card: DrawingCard) => void
 }) {
-  const label = `${card.name} · ${card.part.code}`
+  const label = partLabel(card.part)
   return (
     <div className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-t-4 border-t-amber-500/60 transition-colors hover:border-primary/50 hover:bg-accent/50">
       <button
@@ -129,26 +105,16 @@ function DrawingTile({
         onClick={() => onOpen(card)}
         title={label}
       >
-        <span className="sr-only">Abrir plano {label}</span>
+        <span className="sr-only">Abrir plano de {label}</span>
       </button>
       <div className="aspect-[4/3] w-full bg-white p-2">
         <DrawingThumbnail card={card} />
       </div>
       <div className="min-w-0 space-y-0.5 p-3">
-        <h3 className="truncate font-semibold leading-tight" title={card.name}>
-          {card.name}
+        <h3 className="line-clamp-2 font-semibold leading-tight" title={label}>
+          {label}
         </h3>
-        <p className="truncate text-sm text-muted-foreground">
-          {partLabel(card.part)}
-        </p>
         <DrawingMarkBadge card={card} />
-        {(card.component || card.revision) && (
-          <p className="truncate text-sm text-muted-foreground">
-            {[card.component, card.revision && `rev. ${card.revision}`]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
       </div>
     </div>
   )

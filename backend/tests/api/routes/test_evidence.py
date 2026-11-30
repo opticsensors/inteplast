@@ -8,7 +8,14 @@ from sqlmodel import Session, select
 
 from app.api.routes.evidence import attach_reviews
 from app.core.config import settings
-from app.evidence import drawing_key, drawing_mark_status, job_id, publish_study, queue
+from app.evidence import (
+    drawing_key,
+    drawing_mark_status,
+    job_id,
+    merge_drawing_marks,
+    publish_study,
+    queue,
+)
 from app.ingestion.drawing_version import FEW_NUMBERED_MARKS
 from app.knowledge_models import (
     DrawingLocation,
@@ -163,23 +170,25 @@ def test_too_few_numbered_marks_are_inconclusive_in_an_existing_index() -> None:
     assert drawing_mark_status(job) == "inconclusive"
 
 
-def test_catalogue_prepares_current_marks_and_stops_polling_on_failure(
+def test_catalogue_only_reads_current_marks_and_preserves_previous_index(
     client: TestClient,
     db: Session,
     drawing: StoredFile,
     normal_user_token_headers: dict[str, str],
 ) -> None:
     url = f"{API}/drawings/{drawing.id}/marks"
-    assert client.post(url).status_code == 401
+    assert client.get(url).status_code == 401
     job = db.get(EvidenceJob, job_id("drawing", drawing.id))
     assert job
     job.cache_key = "old-reader"
     job.payload = {"pages": [{}], "balloons": [{"method": "numbered"}]}
     db.commit()
-    for _ in range(2):
-        assert client.post(url, headers=normal_user_token_headers).json() == "pending"
+    for read in (client.get, client.post):
+        assert read(url, headers=normal_user_token_headers).json() == "not_analyzed"
     db.refresh(job)
-    assert job.cache_key == drawing_key(drawing)
+    assert job.cache_key == "old-reader" and job.state == "ready"
+    assert job.payload["balloons"] == [{"method": "numbered"}]
+    job.cache_key = drawing_key(drawing)
     job.state = "ready"
     job.payload = {"pages": [{}], "balloons": []}
     db.commit()
@@ -409,6 +418,69 @@ def test_authenticated_index_and_idempotent_queue(
     job = queue(db, "drawing", drawing.id, "b" * 64)
     assert job.state == "queued"
     assert queue(db, "drawing", drawing.id, "b" * 64).id == job.id
+
+
+def test_full_ocr_keeps_current_vector_results_during_work_and_retry(
+    client: TestClient,
+    db: Session,
+    drawing: StoredFile,
+    normal_user_token_headers: dict[str, str],
+) -> None:
+    url = f"{API}/drawings/{drawing.id}"
+    headers = normal_user_token_headers
+    job = db.get(EvidenceJob, job_id("drawing", drawing.id))
+    assert job
+    assert (
+        client.post(f"{url}/index?full_ocr=true", headers=headers).json()["state"]
+        == "ready"
+    )
+    index = {
+        **job.payload,
+        "signature": {**job.payload["signature"], "search_mode": "vector_numbers"},
+    }
+    job.payload = index
+    db.commit()
+    assert client.post(f"{url}/index", headers=headers).json()["state"] == "ready"
+    for _ in range(2):
+        assert (
+            client.post(f"{url}/index?full_ocr=true", headers=headers).json()["state"]
+            == "queued"
+        )
+        assert client.get(url, headers=headers).json()["payload"] == index
+    db.refresh(job)
+    job.state = "error"
+    db.commit()
+    assert client.get(url, headers=headers).json()["payload"] == index
+    assert (
+        client.post(f"{url}/index?full_ocr=true", headers=headers).json()["state"]
+        == "queued"
+    )
+    drawing.version = uuid.uuid4()
+    db.commit()
+    assert client.get(url, headers=headers).json()["payload"] == {}
+    assert client.post(f"{url}/index", headers=headers).json()["state"] == "queued"
+    db.refresh(job)
+    assert "_vector_index" not in job.payload
+
+
+def test_full_ocr_supplements_stable_numbered_positions():
+    def mark(id, label, x):
+        return {
+            "id": id,
+            "page": 1,
+            "method": "numbered",
+            "candidates": [{"label": label}],
+            "box": [x, 0.1, x + 0.04, 0.11],
+        }
+
+    vector = [mark("v1", "N101", 0.1), mark("v2", "N102", 0.6)]
+    full = [mark("f1", "N101", 0.101), mark("f2", "N101", 0.4), mark("f3", "N300", 0.8)]
+    assert [m["id"] for m in merge_drawing_marks(vector, full)] == [
+        "v1",
+        "v2",
+        "f2",
+        "f3",
+    ]
 
 
 def test_other_pieces_do_not_use_pilot_adapter(

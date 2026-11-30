@@ -14,6 +14,7 @@ from app.api.deps import CurrentUser, SessionDep
 from app.api.routes.parts import get_part_or_404
 from app.automatic_measurements import measurement_skip_reason
 from app.component_models import ComponentDefinition, ComponentOrganization
+from app.core.config import settings
 from app.evidence import register_document
 from app.file_sources import (
     SourceError,
@@ -27,7 +28,8 @@ from app.knowledge_models import PartCharacteristic
 from app.measurement_models import MeasurementImport
 from app.models import Part, PartFileInput, PartFileKind
 from app.part_files import read_files, save_files
-from app.part_setup import discover, folder_files
+from app.part_setup import discover, refresh_files
+from app.piece_folders import folder_role
 
 router = APIRouter(prefix="/parts", tags=["parts"])
 logger = logging.getLogger(__name__)
@@ -95,11 +97,19 @@ def read_component_options(
                     .as_posix()
                 )
                 sources[relative] = reference.kind
-        for item in folder_files(part.folder_path):
+        for item in refresh_files(part.folder_path):
             if item.suffix in {".csv", ".xls", ".xlsx", ".xlsm"}:
                 relative = item.relative_to(part.folder_path)
+                structured = settings.ASSETS_FOLDER_LAYOUT == "structured"
+                if structured and (
+                    item.suffix == ".csv"
+                    or folder_role(PurePosixPath(relative).parts[0]) != "metrology"
+                ):
+                    continue
                 sources.setdefault(relative, "measurements")
-                if item.suffix != ".csv" and measurement_skip_reason(relative) is None:
+                if item.suffix != ".csv" and (
+                    structured or measurement_skip_reason(relative) is None
+                ):
                     names = examined_sheets(item)
                     workbooks.append(WorkbookSheets(path=relative, sheets=names))
                     sheet_names.update(names)

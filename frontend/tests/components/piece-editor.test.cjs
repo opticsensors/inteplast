@@ -513,7 +513,14 @@ test("new piece is an empty labelled page; folder proposals, arbitrary named fil
   })
   await choose(page)
   await expect(page.getByLabel("Código de la pieza")).toHaveValue("9001")
-  for (const name of ["part.step", "scan.stl", "mold.step", "drawing.pdf"])
+  for (const name of ["part.step", "scan.stl"]) {
+    const row = page.getByRole("group", { name: `Fichero ${name}`, exact: true })
+    await expect(row.getByRole("button", { name: `Cambiar ${name}` })).toBeEnabled()
+    await expect(row.getByRole("textbox")).toHaveCount(0)
+    await expect(row.getByRole("button", { name: /como principal/ })).toHaveCount(0)
+    await expect(row.getByText(name, { exact: true })).toHaveCount(0)
+  }
+  for (const name of ["mold.step", "drawing.pdf"])
     await expect(
       page.getByLabel(`Nombre de ${name}`, { exact: true }),
     ).toHaveValue(name)
@@ -527,33 +534,22 @@ test("new piece is an empty labelled page; folder proposals, arbitrary named fil
   await page.getByRole("textbox", { name: "Buscar feature" }).fill("bolt")
   await page.getByRole("menuitem", { name: "Bolt Eye", exact: true }).click()
   await page.route("**/__native-picker", (route) =>
-    route.fulfill({ json: { path: "9001 New housing/alternative.step" } }),
+    route.fulfill({ json: { path: "9001 New housing/mold/alternative.step" } }),
   )
   await page
     .getByRole("button", { name: "Añadir fichero", exact: true })
     .click()
+  const newFile = page.getByRole("group", { name: "Fichero alternative.step", exact: true })
+  await expect(newFile.getByText("CAD molde", { exact: true })).toBeVisible()
+  await expect(page.locator("#archivos [aria-haspopup]")).toHaveCount(0)
   await page
     .getByLabel("Nombre de alternative.step", { exact: true })
-    .fill("CAD de revisión")
+    .fill("Molde de revisión")
   await page
-    .getByRole("button", {
-      name: "Tipo de CAD de revisión: CAD pieza",
-      exact: true,
-    })
-    .click()
-  await page.getByRole("menuitem", { name: "CAD molde", exact: true }).click()
-  await page
-    .getByRole("button", {
-      name: "Tipo de CAD de revisión: CAD molde",
-      exact: true,
-    })
-    .click()
-  await page.getByRole("menuitem", { name: "CAD pieza", exact: true }).click()
-  await page
-    .getByRole("button", { name: "Usar CAD de revisión como principal" })
+    .getByRole("button", { name: "Usar Molde de revisión como principal" })
     .click()
   await expect(
-    page.getByRole("button", { name: "Usar CAD de revisión como principal" }),
+    page.getByRole("button", { name: "Usar Molde de revisión como principal" }),
   ).toHaveAttribute("aria-pressed", "true")
   await page.route("**/__native-picker", (route) =>
     route.fulfill({ json: { path: "9001 New housing/sub/notes.txt" } }),
@@ -615,8 +611,9 @@ test("new piece is an empty labelled page; folder proposals, arbitrary named fil
   assert.equal(registered.files.length, 6)
   assert.equal(
     registered.files.find((file) => file.primary && file.kind === "part").name,
-    "CAD de revisión",
+    "part.step",
   )
+  assert.equal(registered.files.find((file) => file.primary && file.kind === "mold").name, "Molde de revisión")
   assert.deepEqual(registered.feature_ids, ["feature-one"])
   await page.evaluate(() => window.review.releaseRefresh())
   await expect(
@@ -750,8 +747,8 @@ test("leaving a dirty piece requests discard, and save failure keeps all editabl
     "9001 New housing",
   )
   await expect(
-    page.getByLabel("Nombre de part.step", { exact: true }),
-  ).toHaveValue("part.step")
+    page.getByRole("button", { name: "Cambiar part.step", exact: true }),
+  ).toBeEnabled()
   await page
     .getByRole("link", { name: "Catálogo", exact: true })
     .first()

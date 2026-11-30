@@ -76,10 +76,12 @@ export function useGrayImage(part: PartCoverPublic & { id: string }) {
     },
   })
   const renderedImage = part.cad_cache_key ? generated.data : undefined
+  const currentImage = part.cover_needs_refresh
+    ? renderedImage
+    : (part.image ?? renderedImage)
   return {
-    image: part.cover_needs_refresh
-      ? (renderedImage ?? part.image)
-      : (part.image ?? renderedImage),
+    currentImage,
+    image: currentImage ?? part.image,
     loading: generated.isFetching,
     error: generated.error,
     retry: generated.refetch,

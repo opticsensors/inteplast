@@ -7,7 +7,6 @@ across API workers and a few at a time; meanwhile the caller gets "busy". A draw
 without candidate projects is answered at once, without rendering anything.
 """
 
-import fcntl
 import hashlib
 import json
 import os
@@ -23,13 +22,23 @@ from typing import Any
 from fastapi import HTTPException
 
 from app.core.config import settings
-from app.evidence import drawing_project_snapshot, drawing_project_versions
-from app.file_sources import document_path, document_version
+from app.evidence import (
+    drawing_project_versions,
+    drawing_projects_of,
+    project_files,
+    project_versions,
+)
+from app.file_lock import try_file_lock
+from app.file_sources import SourceItem, document_path, document_version
 from app.ingestion.icp_verification import RECIPE
 from app.models import StoredFile
 
 TIMEOUT_SECONDS = 180
 SLOTS = threading.BoundedSemaphore(2)
+
+
+class VerificationError(HTTPException):
+    """The optional ICP reader failed; the ordinary drawing index can still run."""
 
 
 def check_key(document: StoredFile, projects: list[list[str]]) -> str:
@@ -51,20 +60,22 @@ def check_directory(file_id: uuid.UUID) -> Path:
     return settings.uploads_path / "icp-checks" / str(file_id)
 
 
+def cached(document: StoredFile, versions: list[list[str]]) -> dict[str, Any] | None:
+    directory = check_directory(document.id)
+    if not versions or not directory.is_dir():
+        return None
+    target = directory / f"{check_key(document, versions)}.json"
+    try:
+        return json.loads(target.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+
+
 @contextmanager
 def document_lock(file_id: uuid.UUID) -> Iterator[bool]:
     directory = check_directory(file_id)
-    directory.mkdir(parents=True, exist_ok=True)
-    with open(directory / ".lock", "a") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            yield False
-            return
-        try:
-            yield True
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with try_file_lock(directory) as acquired:
+        yield acquired
 
 
 def run(pdf: Path, projects: list[list[str]], output: Path) -> None:
@@ -84,23 +95,27 @@ def run(pdf: Path, projects: list[list[str]], output: Path) -> None:
             env={**os.environ, "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"},
         )
     except subprocess.TimeoutExpired as error:
-        raise HTTPException(
+        raise VerificationError(
             504, "La verificación del plano ha tardado demasiado."
         ) from error
     if result.returncode != 0 or not output.is_file():
         detail = (result.stderr or "").strip().splitlines()[-1:] or ["error"]
-        raise HTTPException(422, f"No se puede verificar el plano: {detail[0]}")
+        raise VerificationError(422, f"No se puede verificar el plano: {detail[0]}")
 
 
-def prepare(document: StoredFile) -> tuple[str, dict[str, Any] | None]:
+def prepare(
+    document: StoredFile,
+    items: list[SourceItem] | None = None,
+) -> tuple[str, dict[str, Any] | None]:
     """("ready", result) or ("busy", None). Only PDFs with candidate projects are drawn."""
     if Path(document.filename).suffix.lower() != ".pdf":
         raise HTTPException(415, "Solo los planos PDF se verifican con .icp.")
     # One listing for the projects read and for the key they are stored under.
-    projects, versions = drawing_project_snapshot(document)
-    if not projects:
+    if items is None:
+        items = drawing_projects_of(document)
+    if not items:
         return "ready", {"verified": False, "pages": [], "unreadable": []}
-    key = check_key(document, versions)
+    key = check_key(document, project_versions(items))
     target = check_directory(document.id) / f"{key}.json"
     if target.is_file():
         return "ready", json.loads(target.read_text(encoding="utf-8"))
@@ -113,7 +128,7 @@ def prepare(document: StoredFile) -> tuple[str, dict[str, Any] | None]:
             if not target.is_file():
                 partial = target.with_name(f"{key}.{os.getpid()}.part")
                 try:
-                    run(document_path(document), projects, partial)
+                    run(document_path(document), project_files(items), partial)
                     # The drawing or its projects changed while they were read: the
                     # result belongs to no version that can be asked for. Ask again.
                     if check_key(document, drawing_project_versions(document)) != key:

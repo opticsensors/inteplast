@@ -38,8 +38,12 @@ El alta se hace en **Catálogo → Nueva pieza** (`/parts/nueva`), en una ficha 
 la edición y el diseño de Features. La carpeta seleccionada en Windows propone nombre,
 código y cuatro referencias. Se pueden añadir más ficheros de esa carpeta, escoger su
 tipo, darles un nombre visible y elegir el principal de cada tipo de referencia.
-Crear guarda la ficha e incorpora automáticamente CSV CMM individuales/comparativos y
-tablas PPAP XLS/XLSX. **Actualizar datos** repite la lectura de forma explícita y muestra
+Crear guarda la ficha y lee las mediciones. Con `ASSETS_FOLDER_LAYOUT=legacy` incorpora
+CSV CMM y tablas PPAP XLS/XLSX. Con `ASSETS_FOLDER_LAYOUT=structured` lee los Excel
+internos de la carpeta preparada, conserva la revisión de la hoja y separa las variantes
+de pieza. El único PDF del primer nivel de Diseño se ofrece como plano.
+[Comparación local de las 21 piezas](lectura-local-piezas-2026-11-30.md).
+**Actualizar datos** repite la lectura de forma explícita y muestra
 su progreso en Cotas; el resultado y las fuentes quedan en el registro técnico del servidor,
 sin un panel de diagnóstico en la ficha (decisión del 16/11/2026). Features ofrece únicamente piezas registradas y reutiliza sus referencias al
 asociarlas. La integración nativa local se describe en [ficheros-externos.md](ficheros-externos.md).
@@ -225,7 +229,9 @@ Todo bajo `/api/v1`. Documentación interactiva en `http://localhost:8000/docs`.
 | `PUT` | `/features/{id}/assets/order` | Ordenar los ficheros de una pieza (`part_id`, `asset_ids`) |
 | `POST` | `/features/{id}/assets` | Adjuntar el fichero de una pieza |
 | `PUT` `DELETE` | `/features/assets/{id}` | Editar / quitar un adjunto |
-| `POST` | `/evidence/drawings/{id}/marks` | Etiqueta de lectura de la tarjeta de plano. Prepara un índice de búsqueda ausente o desactualizado en el trabajador de evidencia y devuelve `pending` mientras se procesa. La respuesta contiene solo el estado de las marcas. La verificación estricta del proyecto se consulta con `icp-check`. |
+| `GET` | `/evidence/drawings/{id}/marks` | El catálogo consulta la etiqueta guardada para la versión actual del PDF y sus proyectos. Devuelve `not_analyzed` si aún falta el análisis y `pending` si ya hay un trabajo en curso. El antiguo POST también es de solo lectura. |
+| `GET` | `/evidence/drawings/{id}` | El visor recupera las posiciones guardadas del índice completo o del ICP verificado, con las revisiones del usuario. |
+| `POST` | `/evidence/drawings/{id}/index` | «Localizar cotas» reutiliza las lecturas vigentes, intenta verificar el ICP y encola la lectura completa cuando faltan posiciones verificadas. Si el verificador está ocupado devuelve 429 y el visor reintenta la petición del usuario. |
 | `POST` | `/parts/from-folder` | Registrar o reutilizar una carpeta de pieza existente, sin duplicados |
 | `GET` `POST` | `/parts/` | Listar (incluye `feature_count` por pieza) y dar de alta piezas |
 | `PUT` | `/parts/{id}` | Editar la identidad, familia, cliente, material, número de cavidades, carpeta y archivos según `PartUpdate`. La lista opcional `correction_texts` guarda los textos editados por revisión, cota, par de muestreos y propuesta en la misma transacción. Se conservan al actualizar las mediciones. Omitir un campo opcional conserva su valor y `null` lo quita en los campos anulables. Un código duplicado devuelve `409` y una referencia de catálogo inexistente devuelve `422` |
@@ -455,8 +461,9 @@ navegador y se restaura el scroll de la ruta.
 En la ficha de pieza, **Archivos** muestra el tipo y el tamaño del original.
 Pulsar el tipo abre la página del archivo (`/parts/{id}/fichero/{fileId}`). Allí se ve el
 nombre del fichero y, si se ha elegido un nombre distinto en edición, se conserva como título.
-La cabecera reúne los iconos de la carpeta en SharePoint, el histórico disponible y la edición.
-El CAD STEP de producto utiliza el mismo visor y la misma geometría preparada que su portada.
+La cabecera reúne los iconos de la carpeta en SharePoint y del histórico disponible.
+El visor del CAD de pieza es de consulta. Mientras carga el STEP, usa la portada vigente
+de la ficha, con las caras marcadas cuando las hay.
 Molde, Moldflow y
 Pieza real abren una galería por pieza y tipo de adjunto, incluso si la pieza aún carece
 del fichero. Cada galería admite ocho imágenes. La migración incorpora hasta ocho capturas
@@ -587,11 +594,11 @@ lista pero se escribía en otro sitio. Ahora **se escribe donde se lee**:
 | | Antes | Ahora |
 |---|---|---|
 | Warning / lesson | Fila con el título + lápiz → modal con título y cuerpo | **Título editable en la fila** y desplegable con el cuerpo dentro, editable ahí mismo |
-| Archivo de una pieza | Fila con el nombre + lápiz → modal con tipo, pieza y fichero | En la ficha de pieza, con **Editar pieza**: tipo, nombre visible y archivo en la propia fila. Se guarda con la cabecera, sin autoguardado |
+| Archivo de una pieza | Fila con el nombre + lápiz → modal con tipo, pieza y fichero | **Editar pieza** muestra el tipo detectado y permite elegir el archivo desde la carpeta de su fila. Los tipos distintos de CAD pieza y Escaneo también admiten nombre editable. Se guarda con la cabecera. |
 | Añadir | Modal vacía que hay que rellenar y confirmar | Crea la fila en el momento, abierta y con el texto seleccionado para escribir encima |
 
 Las notas mantienen el botón de borrar y edición en línea. Los archivos de la pieza agrupan
-en su fila el tipo, el nombre, el cambio de archivo y la papelera, sin botones debajo.
+en su fila el tipo, el cambio de archivo y la papelera.
 
 🔑 **Autoguardado de notas, sin botón de guardar**: se envían solo los campos modificados localmente
 tras **0,7 s**, mediante `PUT` parcial (`model_dump(exclude_unset=True)`). Las escrituras se
@@ -607,7 +614,7 @@ guardados pendientes. La cabecera se sigue guardando mediante su botón.
 - Al **añadir un archivo a la pieza**, el nombre visible es el del fichero y el tipo se propone
   por la extensión: `.pdf` → plano, `.stl`/`.obj`/`.ply`/`.glb`/`.gltf` → escaneo, `.mfr`/`.mpi` →
   Moldflow. `.step`, `.stp`, `.igs` e `.iges` se proponen como molde si la ruta contiene «molde», «mold»
-  o «mould», y como CAD en otro caso. El tipo se puede cambiar antes de guardar.
+  o «mould», y como CAD en otro caso. La ficha muestra el tipo como etiqueta fija.
 
 ### Tres cosas del frontend que hay que saber
 

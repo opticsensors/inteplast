@@ -10,7 +10,6 @@ generation per document at a time, across API workers, through a file lock that 
 system releases when the file is closed, also after a failure or a timeout.
 """
 
-import fcntl
 import hashlib
 import json
 import os
@@ -26,6 +25,7 @@ from fastapi import HTTPException
 from PIL import Image
 
 from app.core.config import settings
+from app.file_lock import try_file_lock
 from app.file_sources import document_path, document_version
 from app.models import StoredFile
 
@@ -97,17 +97,8 @@ def convert(source: Path, partial: Path, page: int) -> None:
 def document_lock(file_id: uuid.UUID) -> Iterator[bool]:
     """True while this process holds the document's generation; False if another does."""
     directory = thumbnail_directory(file_id)
-    directory.mkdir(parents=True, exist_ok=True)
-    with open(directory / ".lock", "a") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            yield False
-            return
-        try:
-            yield True
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with try_file_lock(directory) as acquired:
+        yield acquired
 
 
 def prepare(document: StoredFile, page: int = 1) -> tuple[str, str]:

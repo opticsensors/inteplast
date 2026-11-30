@@ -241,7 +241,11 @@ def drawing_projects(
         ),
         key=lambda item: item.path,
     )
-    if own or PurePosixPath(document.source_path).suffix.lower() != ".pdf":
+    if (
+        settings.ASSETS_FOLDER_LAYOUT == "structured"
+        or own
+        or PurePosixPath(document.source_path).suffix.lower() != ".pdf"
+    ):
         return own
     return twin_projects(document.source_path, piece_folders)
 

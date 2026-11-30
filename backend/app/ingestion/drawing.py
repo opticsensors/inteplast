@@ -26,7 +26,7 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from app.ingestion import icp as icp_project
-from app.ingestion import numbered_marks
+from app.ingestion import numbered_marks, vector_numbers
 from app.ingestion.balloon_reader import (  # noqa: F401  (public names of this module)
     label_of,
     normalize_number,
@@ -48,6 +48,7 @@ def build_index(
     *,
     use_ocr: bool = True,
     icp: Mapping[str, Path] | None = None,
+    prefer_vector: bool = False,
 ) -> dict[str, Any]:
     """Read one PDF version. EvidenceJob owns caching and human reviews.
 
@@ -122,31 +123,31 @@ def build_index(
     with fitz.open(pdf) as document:
         if document.needs_pass:
             raise ValueError("El PDF está protegido por contraseña.")
+        if prefer_vector and engine is not None and not icp:
+            marks = vector_numbers.read_document(document, engine)
+            if marks:
+                data["signature"]["search_mode"] = "vector_numbers"
+                data["balloons"] = marks
+                for page in document:
+                    words = native_words(page)
+                    data["words"].extend(words)
+                    data["pages"].append(
+                        {
+                            "number": page.number + 1,
+                            "pdf_width": page.rect.width,
+                            "pdf_height": page.rect.height,
+                            "native_words": len(words),
+                        }
+                    )
+                return data
         for page in document:
             number = page.number + 1
             rgb, image, method = page_image(document, page, assets, number)
-            words: list[dict[str, Any]] = []
-            for word in page.get_text("words"):
-                rectangle = fitz.Rect(word[:4]) * page.rotation_matrix
-                words.append(
-                    {
-                        "id": f"p{number}-pdf{len(words)}",
-                        "page": number,
-                        "text": word[4],
-                        "box": normalized_box(
-                            rectangle, page.rect.width, page.rect.height
-                        ),
-                        "method": "pdf",
-                    }
-                )
+            words = native_words(page)
             # Balloons are detected and read on the working image (vector layer where it applies,
             # original raster otherwise). Boxes are normalised, so they match the display image.
             work, balloons, source = balloon_source(pdf, page)
-            for balloon in balloons:
-                position = hashlib.sha256(
-                    json.dumps(balloon["box"]).encode()
-                ).hexdigest()[:12]
-                balloon.update(id=f"p{number}-b{position}", page=number)
+            identify_balloons(balloons, number)
             if reader is not None and engine is not None and balloons:
                 logger.info(f"Página {number}: {len(balloons)} globos ({source})")
                 turns = best_rotation(work, balloons, reader)
@@ -208,9 +209,33 @@ def build_index(
     return data
 
 
+def native_words(page: Any) -> list[dict[str, Any]]:
+    number = page.number + 1
+    return [
+        {
+            "id": f"p{number}-pdf{i}",
+            "page": number,
+            "text": word[4],
+            "box": normalized_box(
+                fitz.Rect(word[:4]) * page.rotation_matrix,
+                page.rect.width,
+                page.rect.height,
+            ),
+            "method": "pdf",
+        }
+        for i, word in enumerate(page.get_text("words"))
+    ]
+
+
 ICP_BALLOON_RADIUS_MM = (
     3.5  # drawn size of a stamp when the page has no balloon to measure
 )
+
+
+def identify_balloons(balloons: list[dict[str, Any]], page: int) -> None:
+    for balloon in balloons:
+        position = hashlib.sha256(json.dumps(balloon["box"]).encode()).hexdigest()[:12]
+        balloon.update(id=f"p{page}-b{position}", page=page)
 
 
 def place_project(
@@ -245,6 +270,18 @@ def place_project(
         if notice:
             notices.append(f"Página {number}: {notice}.")
         return None
+    return apply_placement(placement, balloons, size, page)
+
+
+def apply_placement(
+    placement: icp_project.Placement,
+    balloons: list[dict[str, Any]],
+    size: tuple[int, int],
+    page: Any,
+) -> dict[str, Any]:
+    """Use the same boxes, IDs and project readings in the quick and full indexes."""
+    number = page.number + 1
+    circles = [tuple(b["circle"][:3]) for b in balloons]
     width, height = size
     if circles:
         radius = float(np.median([c[2] for c in circles]))

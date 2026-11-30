@@ -315,7 +315,8 @@ EvidenceService.importPartEvidence = async ({ partId }) => {
   window.review.imports.push(partId)
   return { state: "ready", payload: study }
 }
-EvidenceService.readDrawingIndex = async () => ({
+EvidenceService.indexDrawing = (request) => window.review.prepareDrawing(request)
+EvidenceService.readDrawingIndex = async () => window.review.drawingIndex ?? ({
   state: "ready",
   reviews: [
     { candidate_id: "reviewed", label: "N170.3" },

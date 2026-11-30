@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type ReactNode, useEffect, useMemo, useState } from "react"
-import { EvidenceService, type FilePublic } from "@/client"
+import { ApiError, EvidenceService, type FilePublic } from "@/client"
 import { SearchField } from "@/components/Common/SearchField"
 import { SearchToolbar } from "@/components/Common/SearchToolbar"
 import { Button } from "@/components/ui/button"
@@ -29,6 +29,7 @@ type Candidate = DrawingFocus & {
   approximate?: boolean
 }
 type Index = {
+  signature?: { search_mode?: string }
   balloons: Candidate[]
   words: Candidate[]
   notices: string[]
@@ -62,16 +63,23 @@ export default function DrawingSearch({
     queryFn: () => EvidenceService.readDrawingIndex({ fileId: file.id }),
     refetchInterval: (q) =>
       ["queued", "processing"].includes(q.state.data?.state ?? "")
-        ? 2000
+        ? q.state.data?.payload?.balloons
+          ? 15000
+          : 2000
         : false,
     retry: false,
   })
   const prepare = useMutation({
-    mutationFn: () => EvidenceService.indexDrawing({ fileId: file.id }),
+    mutationFn: (fullOcr: boolean) =>
+      EvidenceService.indexDrawing({ fileId: file.id, fullOcr }),
+    retry: (attempt, error) =>
+      error instanceof ApiError && error.status === 429 && attempt < 60,
+    retryDelay: 3000,
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   })
-  const data =
-    index.data?.state === "ready" ? (index.data.payload as Index) : undefined
+  const data = Array.isArray(index.data?.payload?.balloons)
+    ? (index.data.payload as Index)
+    : undefined
   const results = useMemo(() => {
     if (!data || !query.trim()) return []
     const reviews = new Map(
@@ -152,6 +160,17 @@ export default function DrawingSearch({
   const working =
     prepare.isPending ||
     ["queued", "processing"].includes(index.data?.state ?? "")
+  const needle = normalizeCota(query)
+  const offerFullSearch =
+    data?.signature?.search_mode === "vector_numbers" &&
+    results.length === 0 &&
+    /^N\d+(?:\.\d+)?$/.test(needle) &&
+    (!allowedCotas ||
+      allowedCotas.some(
+        (code) =>
+          matchesCotaPrefix(code, needle) ||
+          needle.startsWith(`${normalizeCota(code)}.`),
+      ))
   const changeQuery = (value: string) => {
     setQuery(value)
     setSelectedId("")
@@ -160,25 +179,42 @@ export default function DrawingSearch({
   return (
     <div className="flex flex-col gap-3">
       <SearchToolbar action={searchAction}>
-        <SearchField
-          aria-label="Buscar cota en el plano"
-          placeholder="Buscar cota por número…"
-          value={query}
-          onValueChange={changeQuery}
-          onClear={() => changeQuery("")}
-        />
-      </SearchToolbar>
-      {searchFilters}
-      {context && <p className="text-sm text-muted-foreground">{context}</p>}
-      {!data && (
-        <div>
+        {data ? (
+          <SearchField
+            aria-label="Buscar cota en el plano"
+            placeholder="Buscar cota por número…"
+            value={query}
+            onValueChange={changeQuery}
+            onClear={() => changeQuery("")}
+          />
+        ) : (
           <Button
             variant="outline"
             size="sm"
             disabled={working || index.isPending}
-            onClick={() => prepare.mutate()}
+            onClick={() => prepare.mutate(false)}
           >
-            {working ? "Localizando cotas…" : "Localizar cotas"}
+            {index.data?.state === "queued"
+              ? "En cola…"
+              : working
+                ? "Localizando cotas…"
+                : "Localizar cotas"}
+          </Button>
+        )}
+      </SearchToolbar>
+      {data && searchFilters}
+      {context && <p className="text-sm text-muted-foreground">{context}</p>}
+      {offerFullSearch && (
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={working}
+            onClick={() => prepare.mutate(true)}
+          >
+            {working
+              ? "Buscando en el plano completo…"
+              : "Buscar esta cota en el plano completo"}
           </Button>
         </div>
       )}
@@ -189,6 +225,12 @@ export default function DrawingSearch({
       )}
       {index.data?.message && (
         <p className="text-sm text-muted-foreground">{index.data.message}</p>
+      )}
+      {data && working && query.trim() && !results.length && (
+        <p className="text-sm text-muted-foreground">
+          Puedes buscar entre las cotas ya localizadas mientras se lee el resto
+          del plano.
+        </p>
       )}
       {data && query.trim() && (
         <div className="flex flex-wrap items-start gap-3">

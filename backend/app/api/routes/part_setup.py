@@ -8,7 +8,12 @@ from sqlmodel import select
 from app import part_setup
 from app.api.deps import CurrentUser, SessionDep
 from app.api.routes.catalog_names import check_names
-from app.api.routes.parts import commit_part, create_part_from_folder, get_part_or_404
+from app.api.routes.parts import (
+    commit_part,
+    create_part_from_folder,
+    folder_name,
+    get_part_or_404,
+)
 from app.file_sources import SourceError
 from app.models import (
     Feature,
@@ -66,11 +71,10 @@ class PartRegistration(BaseModel):
 def register_part(
     session: SessionDep, _current_user: CurrentUser, body: PartRegistration
 ) -> PartPublic:
-    from app.file_sources import source_item
     from app.part_files import save_files
 
     try:
-        source_item(body.folder_path, directory=True)
+        folder_name(body.folder_path)
         existing = session.exec(
             select(Part).where(Part.folder_path == body.folder_path)
         ).first()

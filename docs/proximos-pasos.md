@@ -1,5 +1,11 @@
 # Próximos pasos
 
+## Siguiente paso con INTEPLAST · Contenido de los ficheros · 30/11/2026
+
+La copia `Exemples reestructurados` ya está preparada. Eduard tiene pendiente su revisión en detalle. El siguiente paso es acordar con INTEPLAST cómo documentar las **mediciones en los Excel**, las **acciones en los PowerPoint de correcciones** y las **cotas y revisiones en los planos** para que la aplicación pueda relacionar y extraer esos datos de forma fiable.
+
+Para los planos se propondrá una hoja siempre que sea legible. Se admiten varias hojas complementarias de la misma revisión y la aplicación las lee todas. Las versiones anteriores y las correcciones sustituidas van al histórico en archivos separados. Las preguntas, los ejemplos y la comprobación prevista se recogen en el [plan de contenido de los ficheros por pieza](contenido-de-los-ficheros-por-pieza.md).
+
 > 🗓️ **20/11/2026: reunión con INTEPLAST.** Puntos a comentar en
 > [reunion-inteplast-2026-11-20.md](reunion-inteplast-2026-11-20.md).
 
@@ -43,7 +49,7 @@ La primera revisión visual se hará con 3205 y 3167. Plan completo en
 
 ## Revisión de las carpetas de pieza · 27/11/2026
 
-Quedan definidas **2D y 3D pieza, Moldflow, Molde y Metrología**. Para **Retoques molde**, Eduard ha aprobado proponer un PowerPoint vigente por plan, con las versiones anteriores en `Old/` u otra carpeta de histórico. **Primera pregunta para INTEPLAST:** cuando Metrología rellena el intern, ¿sabe qué retoque está comprobando? Si lo sabe, anotará el plan, la acción o el nombre del PowerPoint en `HISTORY`, columna `Remarks`. Repetirlo en el PowerPoint es opcional. Si solo lo sabe quien gestiona el plan, se propondrá registrar allí el intern de comprobación. Eduard deja **Método de medición** fuera de la web. Queda recogida la [pregunta para INTEPLAST](preguntas-abiertas.md#consulta-metodo-medicion). La última carpeta por concretar es **Pieza real STL**. La preparación de la copia de `Exemples` sigue pendiente. [Plan de carpetas](estructura-de-carpetas-por-pieza.md#retoques-del-molde) · [Pregunta para INTEPLAST](preguntas-abiertas.md#a20-planes-correccion)
+Quedan definidas **2D y 3D pieza, Moldflow, Molde y Metrología**. Para **Retoques molde**, Eduard ha aprobado proponer un PowerPoint vigente por plan, con las versiones anteriores en `Old/` u otra carpeta de histórico. **Primera pregunta para INTEPLAST:** cuando Metrología rellena el intern, ¿sabe qué retoque está comprobando? Si lo sabe, anotará el plan, la acción o el nombre del PowerPoint en `HISTORY`, columna `Remarks`. Repetirlo en el PowerPoint es opcional. Si solo lo sabe quien gestiona el plan, se propondrá registrar allí el intern de comprobación. Eduard deja **Método de medición** fuera de la web. Queda recogida la [pregunta para INTEPLAST](preguntas-abiertas.md#consulta-metodo-medicion). La última carpeta por concretar es **Pieza real STL**. A 30/11/2026 la copia está preparada y queda pendiente la revisión en detalle de Eduard. [Plan de carpetas](estructura-de-carpetas-por-pieza.md#retoques-del-molde) · [Pregunta para INTEPLAST](preguntas-abiertas.md#a20-planes-correccion)
 
 ## 🔴 Reorganizar Metrología de las 21 piezas (prueba de concepto, 24/11/2026)
 

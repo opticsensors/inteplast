@@ -971,6 +971,7 @@ export type ReferenceProposal = {
     path?: (string | null);
     source_version?: (string | null);
     candidates?: Array<ReferenceCandidate>;
+    include_candidates?: boolean;
 };
 
 export type RelinkFileReference = {
@@ -1233,15 +1234,16 @@ export type EvidenceReadDrawingIndexResponse = (DrawingPublic);
 
 export type EvidenceIndexDrawingData = {
     fileId: string;
+    fullOcr?: boolean;
 };
 
 export type EvidenceIndexDrawingResponse = (JobPublic);
 
-export type EvidencePrepareDrawingMarksData = {
+export type EvidenceReadDrawingMarksData = {
     fileId: string;
 };
 
-export type EvidencePrepareDrawingMarksResponse = ('pending' | 'unavailable' | 'balloons' | 'numbered' | 'icp_marks' | 'inconclusive' | 'none');
+export type EvidenceReadDrawingMarksResponse = ('not_analyzed' | 'verified_icp' | 'pending' | 'unavailable' | 'balloons' | 'numbered' | 'icp_marks' | 'inconclusive' | 'none');
 
 export type EvidenceReviewDrawingLocationData = {
     fileId: string;

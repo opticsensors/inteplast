@@ -1,22 +1,8 @@
 import { Link } from "@tanstack/react-router"
-import {
-  Check,
-  ChevronDown,
-  FolderOpen,
-  Loader2,
-  Plus,
-  Star,
-  Trash2,
-} from "lucide-react"
+import { FolderOpen, Loader2, Plus, Star, Trash2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { preloadStepViewer } from "@/components/Features/lazyStepCoverCanvas"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { fileErrorMessage } from "@/hooks/useFileAccess"
 import { pickSourcePath } from "@/lib/sourcePicker"
@@ -26,10 +12,10 @@ import { galleryLabels, isFolderAttachment } from "./AttachmentActions"
 import {
   canBePrimary,
   FILE_ICONS,
-  FILE_KINDS,
   FILE_LABELS,
   type FileDraft,
   guessFileKind,
+  isCadOrScan,
   newFileKey,
   normalizePrimaries,
   PRIMARY_KINDS,
@@ -92,8 +78,9 @@ export function PartFiles({
             originalPath: undefined,
             source_version: null,
             name:
+              isCadOrScan(current.kind) ||
               current.name ===
-              (current.file?.filename ?? current.path?.split("/").pop())
+                (current.file?.filename ?? current.path?.split("/").pop())
                 ? filename
                 : current.name,
           }
@@ -106,12 +93,13 @@ export function PartFiles({
               (file) => file.kind === (kind ?? guessFileKind(path)),
             ),
           }
-      if (!current) focus.current = draft.key
+      if (!current && !isCadOrScan(draft.kind)) focus.current = draft.key
       onChange(
         normalizePrimaries(
           current
             ? files.map((file) => (file.key === current.key ? draft : file))
             : [...files, draft],
+          draft.kind,
         ),
       )
     } catch (error) {
@@ -129,8 +117,9 @@ export function PartFiles({
         if (!editing && partId && isFolderAttachment(file.kind)) return null
         const Icon = FILE_ICONS[file.kind]
         const label = FILE_LABELS[file.kind]
+        const showPrimary = !isCadOrScan(file.kind) && canBePrimary(file.kind)
         const multiple =
-          canBePrimary(file.kind) &&
+          showPrimary &&
           files.filter((other) => other.kind === file.kind).length > 1
         const fileType = (
           <span className="flex min-h-8 min-w-0 items-center gap-2 px-1 font-medium">
@@ -155,80 +144,43 @@ export function PartFiles({
             className="flex min-w-0 items-center gap-1 rounded-md border px-1.5 py-1.5 text-sm"
           >
             {editing && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 shrink-0 gap-0.5 px-1 text-muted-foreground"
-                    title="Cambiar el tipo"
-                    aria-label={`Tipo de ${file.name}: ${label}`}
-                    disabled={locked}
-                  >
-                    <Icon className="size-5" />
-                    <ChevronDown className="size-3" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {FILE_KINDS.map((kind) => {
-                    const KindIcon = FILE_ICONS[kind]
-                    return (
-                      <DropdownMenuItem
-                        key={kind}
-                        onSelect={() =>
-                          onChange(
-                            normalizePrimaries(
-                              files.map((row) =>
-                                row.key === file.key && row.kind !== kind
-                                  ? { ...row, kind, primary: false }
-                                  : row,
-                              ),
-                            ),
-                          )
-                        }
-                      >
-                        <KindIcon />
-                        {FILE_LABELS[kind]}
-                        {kind === file.kind && (
-                          <Check className="ml-auto size-3.5" />
-                        )}
-                      </DropdownMenuItem>
-                    )
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Icon
+                aria-hidden="true"
+                className="ml-1 size-5 shrink-0 text-muted-foreground"
+              />
             )}
             <div className="min-w-0 flex-1">
               {editing ? (
                 <>
                   <p className="truncate px-1 font-medium leading-5">{label}</p>
-                  <Input
-                    ref={(element) => {
-                      if (element && focus.current === file.key) {
-                        element.focus()
-                        element.select()
-                        focus.current = undefined
+                  {!isCadOrScan(file.kind) && (
+                    <Input
+                      ref={(element) => {
+                        if (element && focus.current === file.key) {
+                          element.focus()
+                          element.select()
+                          focus.current = undefined
+                        }
+                      }}
+                      value={file.name}
+                      aria-label={`Nombre de ${file.file?.filename ?? file.path?.split("/").pop() ?? label}`}
+                      title={file.name}
+                      maxLength={255}
+                      onChange={(event) =>
+                        onChange(
+                          files.map((row) =>
+                            row.key === file.key
+                              ? { ...row, name: event.target.value }
+                              : row,
+                          ),
+                        )
                       }
-                    }}
-                    value={file.name}
-                    aria-label={`Nombre de ${file.file?.filename ?? file.path?.split("/").pop() ?? label}`}
-                    title={file.name}
-                    maxLength={255}
-                    onChange={(event) =>
-                      onChange(
-                        files.map((row) =>
-                          row.key === file.key
-                            ? { ...row, name: event.target.value }
-                            : row,
-                        ),
-                      )
-                    }
-                    className={cn(
-                      "h-5 min-w-0 overflow-hidden text-ellipsis border-0 px-1 py-0 text-xs shadow-none focus-visible:ring-1 md:text-xs",
-                      !file.name.trim() && "ring-1 ring-destructive",
-                    )}
-                  />
+                      className={cn(
+                        "h-5 min-w-0 overflow-hidden text-ellipsis border-0 px-1 py-0 text-xs shadow-none focus-visible:ring-1 md:text-xs",
+                        !file.name.trim() && "ring-1 ring-destructive",
+                      )}
+                    />
+                  )}
                 </>
               ) : file.file && partId ? (
                 <Link
@@ -254,7 +206,7 @@ export function PartFiles({
             )}
             {editing ? (
               <>
-                {canBePrimary(file.kind) && (
+                {showPrimary && (
                   <Button
                     type="button"
                     variant="ghost"
@@ -292,7 +244,7 @@ export function PartFiles({
                   size="icon"
                   className="size-7 shrink-0"
                   disabled={locked || !folder}
-                  title={`Cambiar ${file.name}`}
+                  title={`Cambiar ${isCadOrScan(file.kind) ? label : file.name}`}
                   aria-label={`Cambiar ${file.name}`}
                   onClick={() => void choose(file)}
                 >
@@ -307,12 +259,13 @@ export function PartFiles({
                   variant="ghost"
                   size="icon"
                   className="size-7 shrink-0 text-destructive"
-                  title={`Quitar ${file.name}`}
+                  title={`Quitar ${isCadOrScan(file.kind) ? label : file.name}`}
                   aria-label={`Quitar ${file.name}`}
                   onClick={() =>
                     onChange(
                       normalizePrimaries(
                         files.filter((row) => row.key !== file.key),
+                        file.kind,
                       ),
                     )
                   }

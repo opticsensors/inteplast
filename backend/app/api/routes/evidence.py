@@ -4,11 +4,20 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import col, select
 
-from app import measurement_imports
+from app import icp_checks, measurement_imports
 from app.api.deps import CurrentUser, SessionDep
 from app.api.routes.parts import get_part_or_404
 from app.component_models import ComponentDefinition, qualified, split_code
-from app.evidence import drawing_key, drawing_mark_status, job_id, queue, study_key
+from app.evidence import (
+    drawing_key,
+    drawing_mark_status,
+    drawing_project_versions,
+    drawing_projects_of,
+    job_id,
+    project_versions,
+    queue,
+    study_key,
+)
 from app.file_sources import SourceError, document_check
 from app.knowledge_models import (
     CharacteristicAssignment,
@@ -342,18 +351,40 @@ def attach_reviews(
     return attached
 
 
+def saved_drawing(
+    document: StoredFile, job: EvidenceJob | None
+) -> tuple[EvidenceJob | None, dict[str, Any] | None]:
+    if job is None and not icp_checks.check_directory(document.id).is_dir():
+        return None, None
+    versions = drawing_project_versions(document)
+    if job and job.cache_key != drawing_key(document, versions):
+        job = None
+    return job, icp_checks.cached(document, versions)
+
+
+def drawing_search_result(document: StoredFile, job: EvidenceJob | None) -> JobPublic:
+    current, check = saved_drawing(document, job)
+    public = public_job(current)
+    if current and public.state != "ready" and current.payload.get("_vector_index"):
+        public.payload = current.payload["_vector_index"]
+    elif public.state != "ready" and check and check.get("search"):
+        if public.state not in {"queued", "processing"}:
+            return JobPublic(state="ready", payload=check["search"])
+        public.payload = check["search"]
+    elif job and current is None:
+        public.message = (
+            "El plano o su lector han cambiado: prepara de nuevo la búsqueda."
+        )
+    return public
+
+
 @router.get("/drawings/{file_id}", response_model=DrawingPublic)
 def read_drawing_index(
     session: SessionDep, _current_user: CurrentUser, file_id: uuid.UUID
 ) -> Any:
     document = drawing_document(session, file_id)
     job = session.get(EvidenceJob, job_id("drawing", file_id))
-    if job and job.cache_key != drawing_key(document):
-        return DrawingPublic(
-            state="empty",
-            message="El plano o su lector han cambiado: prepara de nuevo la búsqueda.",
-        )
-    public = public_job(job)
+    public = drawing_search_result(document, job)
     sha = public.payload.get("signature", {}).get("sha256")
     reviews = (
         session.exec(
@@ -375,34 +406,75 @@ def read_drawing_index(
 
 @router.post("/drawings/{file_id}/index", response_model=JobPublic)
 def index_drawing(
-    session: SessionDep, current_user: CurrentUser, file_id: uuid.UUID
+    session: SessionDep,
+    current_user: CurrentUser,
+    file_id: uuid.UUID,
+    full_ocr: bool = False,
 ) -> Any:
     document = drawing_document(session, file_id)
+    items = drawing_projects_of(document)
+    key = drawing_key(document, project_versions(items))
+    job = session.get(EvidenceJob, job_id("drawing", file_id))
+    if (
+        job
+        and job.cache_key == key
+        and (
+            job.state in {"queued", "processing"}
+            or (
+                job.state == "ready"
+                and (
+                    not full_ocr
+                    or job.payload.get("signature", {}).get("search_mode")
+                    != "vector_numbers"
+                )
+            )
+        )
+    ):
+        return public_job(job)
+    if items:
+        try:
+            state, check = icp_checks.prepare(document, items)
+        except icp_checks.VerificationError:
+            check = None
+        else:
+            if state == "busy":
+                raise HTTPException(
+                    429,
+                    "La verificación del ICP está ocupada. Vuelve a intentarlo.",
+                    headers={"Retry-After": "3"},
+                )
+        if check and check.get("search"):
+            return JobPublic(state="ready", payload=check["search"])
     return public_job(
         queue(
             session,
             "drawing",
             file_id,
-            drawing_key(document),
+            key,
             source_user=current_user.id,
+            full_ocr=full_ocr,
         )
     )
 
 
-@router.post("/drawings/{file_id}/marks", response_model=DrawingMarkStatus)
-def prepare_drawing_marks(
-    session: SessionDep, current_user: CurrentUser, file_id: uuid.UUID
+@router.post(
+    "/drawings/{file_id}/marks",
+    response_model=DrawingMarkStatus,
+    include_in_schema=False,
+)
+@router.get("/drawings/{file_id}/marks", response_model=DrawingMarkStatus)
+def read_drawing_marks(
+    session: SessionDep, _current_user: CurrentUser, file_id: uuid.UUID
 ) -> DrawingMarkStatus:
-    """Mark detection for the catalogue. Prepare a missing or outdated index once."""
+    """Read the saved result for the current PDF and projects."""
     document = drawing_document(session, file_id)
-    job = queue(
-        session,
-        "drawing",
-        file_id,
-        drawing_key(document),
-        source_user=current_user.id,
-        retry_failed=False,
+    job, check = saved_drawing(
+        document, session.get(EvidenceJob, job_id("drawing", file_id))
     )
+    if check and check.get("verified"):
+        return "verified_icp"
+    if job is None or job.state == "empty":
+        return "not_analyzed"
     return drawing_mark_status(job)
 
 
@@ -414,17 +486,15 @@ def review_drawing_location(
     body: LocationReview,
 ) -> Any:
     document = drawing_document(session, file_id)
+    # A verified ICP can be reviewed before there is any OCR job to lock.
+    session.refresh(document, with_for_update=True)
     job = session.exec(
         select(EvidenceJob)
         .where(EvidenceJob.id == job_id("drawing", file_id))
         .with_for_update()
     ).first()
-    if (
-        not job
-        or job.state != "ready"
-        or job.cache_key != drawing_key(document)
-        or job.payload.get("signature", {}).get("sha256") != body.sha256
-    ):
+    result = drawing_search_result(document, job)
+    if result.payload.get("signature", {}).get("sha256") != body.sha256:
         raise HTTPException(
             status_code=409,
             detail="El plano ha cambiado. Recarga su índice antes de revisar.",
@@ -432,7 +502,8 @@ def review_drawing_location(
     candidate = next(
         (
             c
-            for c in job.payload.get("balloons", []) + job.payload.get("words", [])
+            for c in result.payload.get("balloons", [])
+            + result.payload.get("words", [])
             if c["id"] == body.candidate_id
         ),
         None,

@@ -21,6 +21,20 @@ new Function("module", "exports", "require", result.outputFiles[0].text)(
 )
 const { discoveredFiles } = compiled.exports
 
+test("only an edited CAD or scan with one file becomes the primary automatically", () => {
+  const rows = [
+    { kind: "part", key: "base", primary: false },
+    { kind: "part", key: "lid", primary: false },
+    { kind: "scan", key: "scan", primary: false },
+    { kind: "drawing", key: "plan", primary: false },
+  ]
+  const primaries = (files, ...kinds) =>
+    compiled.exports.normalizePrimaries(files, ...kinds).filter((f) => f.primary).map((f) => f.key)
+  assert.deepEqual(primaries(rows, "part"), [])
+  assert.deepEqual(primaries(rows, "scan"), ["scan"])
+  assert.deepEqual(primaries(rows.slice(1), "part", "drawing"), ["lid"])
+})
+
 test("a new folder retains ambiguous drawings without a primary through editing", () => {
   const files = discoveredFiles({
     references: [

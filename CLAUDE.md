@@ -88,7 +88,9 @@ cada hoja. Los enlaces antiguos a adjuntos sin archivo remiten a la pieza. El al
 🗓️ **Reunión con INTEPLAST el 20/11/2026:** puntos a comentar (carpetas como la del 3212,
 moldes, planos, componentes y trazabilidad) en [docs/reunion-inteplast-2026-11-20.md](docs/reunion-inteplast-2026-11-20.md).
 
-**El catálogo local contiene las 21 piezas y los 8 features de Exemples (19/11/2026).**
+**La demo local de Exemples reestructurados contiene 21 piezas y 9 features (30/11/2026).**
+Clips en pieza A y Clips en pieza B tienen fichas independientes. [Estado y comparación](docs/lectura-local-piezas-2026-11-30.md).
+La carga anterior de Exemples del 19/11/2026 contenía 21 piezas y 8 features.
 Se verificaron las fichas y se documentaron las seis cotas de referencia que quedaron
 sin vincular. [Registro de la carga](docs/carga-catalogo-2026-11-19.md) y
 [próximos pasos](docs/proximos-pasos.md).

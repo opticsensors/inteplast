@@ -9,12 +9,14 @@ from pydantic import BaseModel
 from sqlmodel import Session, col, select
 
 from app import sharepoint
+from app.core.config import settings
 from app.evidence import register_document
 from app.file_sources import inside, source_item
 from app.knowledge_models import PartDocument, PartFile, PartReference
 from app.models import (
     AssetKind,
     FeatureAsset,
+    FeaturePartLink,
     FilePublic,
     Part,
     PartFileInput,
@@ -32,6 +34,43 @@ class PartFilePublic(BaseModel):
     primary: bool
     path: str | None = None
     file: FilePublic
+
+
+def _sync_feature_drawing(
+    session: Session,
+    part_id: uuid.UUID,
+    previous: uuid.UUID | None,
+    current: StoredFile | None,
+) -> None:
+    """Update inherited drawing links, retaining existing feature URLs and custom files."""
+    features = set(
+        session.exec(
+            select(FeaturePartLink.feature_id).where(FeaturePartLink.part_id == part_id)
+        ).all()
+    )
+    for asset in session.exec(
+        select(FeatureAsset).where(
+            FeatureAsset.part_id == part_id, FeatureAsset.kind == AssetKind.drawing
+        )
+    ).all():
+        features.discard(asset.feature_id)
+        if (previous is not None and asset.file_id == previous) or (
+            asset.file_id is None and asset.name == "Plano"
+        ):
+            asset.file_id = current.id if current else None
+            asset.name = current.filename if current else "Plano"
+            session.add(asset)
+    if current:
+        for feature_id in features:
+            session.add(
+                FeatureAsset(
+                    feature_id=feature_id,
+                    part_id=part_id,
+                    kind=AssetKind.drawing,
+                    file_id=current.id,
+                    name=current.filename,
+                )
+            )
 
 
 def primary_files(session: Session, part_id: uuid.UUID) -> dict[str, StoredFile]:
@@ -91,7 +130,8 @@ def save_files(
     Explicit false choices and component assignments preserve an empty primary.
     """
     session.exec(select(Part).where(Part.id == part.id).with_for_update()).one()
-    existing = {item.file.id for item in read_files(session, part)}
+    previous_files = read_files(session, part)
+    existing = {item.file.id for item in previous_files}
     changed_folder = folder_path != part.folder_path
     root = (
         source_item(folder_path, directory=True)
@@ -250,3 +290,11 @@ def save_files(
         part.component_unassigned = []
     part.folder_path = folder_path
     session.add(part)
+    if settings.ASSETS_FOLDER_LAYOUT == "structured":
+        previous = next(
+            (f.file.id for f in previous_files if f.kind == "drawing" and f.primary),
+            None,
+        )
+        current = principals.get("drawing")
+        if previous != (current.id if current else None):
+            _sync_feature_drawing(session, part.id, previous, current)

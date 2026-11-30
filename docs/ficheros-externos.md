@@ -22,14 +22,16 @@ Desde el 22/09/2026 los archivos pertenecen a la **pieza** y se gestionan en su 
    carpeta se proponen CAD, escaneo, molde y plano por ruta, extensión y nombre, sin leer su
    contenido. En una pieza nueva se proponen también título y código; en una existente se
    conservan los que ya tiene.
-2. Al editar **Archivos**, cada fila tiene su tipo (desplegable), un nombre editable, una
-   estrella para elegir el principal cuando hay varios del mismo tipo, el botón de carpeta
-   para elegir otro archivo y la papelera para quitarlo de la lista. **Añadir fichero**
+2. Al editar **Archivos**, cada fila muestra el tipo detectado como etiqueta fija, el botón de carpeta
+   para elegir otro archivo y la papelera para quitarlo de la lista. En CAD pieza y
+   Escaneo, la carpeta sustituye el archivo de esa fila. Los demás tipos permiten
+   editar el nombre bajo el tipo. La estrella indica el principal en Plano 2D y CAD molde.
+   **Añadir fichero**
    incorpora más archivos, y CAD, Escaneo, Molde y Plano 2D aparecen aunque estén vacíos.
    Solo se admiten archivos dentro de la carpeta de la pieza. El tipo se propone por la
    extensión: PDF → plano; STEP/STP/IGES → molde si la ruta contiene «molde», «mold» o
    «mould», y CAD en otro caso; STL/OBJ/PLY/GLB/GLTF → escaneo; MFR/MPI → Moldflow; el
-   resto → documento. Se puede cambiar antes de guardar.
+   resto → documento. Al sustituir un archivo desde su fila, se conserva el tipo.
 3. **Guardar** guarda cabecera y archivos en una sola operación (`PUT /parts/{id}`);
    **Cancelar** los descarta. Cabecera y archivos no tienen autoguardado; los vínculos con
    features de una pieza existente sí se guardan al modificarlos. Si cambió la carpeta,

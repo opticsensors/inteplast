@@ -1,10 +1,10 @@
-import { lazy, type ReactNode, Suspense } from "react"
+import { lazy, Suspense } from "react"
 import type { FilePublic, PartCardPublic } from "@/client"
 import { CoverLoading } from "@/components/Features/CoverLoading"
 import { FeatureThumbnail } from "@/components/Features/FeatureCard"
 import { StepCoverCanvas } from "@/components/Features/lazyStepCoverCanvas"
 import { usesWebPreview } from "@/components/Features/viewers"
-import { useCatalogCover } from "@/hooks/useCatalogCover"
+import { usePartPreview } from "@/hooks/usePartPreview"
 import { cn } from "@/lib/utils"
 
 const WebModelViewer = lazy(
@@ -15,47 +15,44 @@ const WebModelViewer = lazy(
 export function PartCadViewer({
   file,
   part,
-  fallback,
   className,
 }: {
   file: FilePublic
   part?: PartCardPublic
-  fallback?: ReactNode
   className?: string
 }) {
   const primary = part?.cad?.id === file.id && part.cad.version === file.version
-  const cover = useCatalogCover(
-    primary && part?.has_face_marks ? part.id : undefined,
+  const { viewerImage, colors, checkingLayers } = usePartPreview(
+    primary ? part : undefined,
     true,
   )
-  const image =
-    fallback ??
-    (primary && part?.image && (
-      <FeatureThumbnail
-        feature={{ name: file.filename, image: part.image }}
-        className="size-full"
-        fit="contain"
-        cadBackground
-      />
-    ))
+  const image = viewerImage && (
+    <FeatureThumbnail
+      feature={{ name: file.filename, image: viewerImage }}
+      className="size-full"
+      fit="contain"
+      cadBackground
+    />
+  )
+  const loading = (
+    <>
+      {image}
+      <CoverLoading />
+    </>
+  )
   return (
     <div className={cn("relative h-[70vh] w-full", className)}>
-      <Suspense
-        fallback={
-          <>
-            {image}
-            <CoverLoading />
-          </>
-        }
-      >
-        {usesWebPreview(file) ? (
+      <Suspense fallback={loading}>
+        {checkingLayers ? (
+          loading
+        ) : usesWebPreview(file) ? (
           <WebModelViewer file={file} showCadEdges />
         ) : (
           <StepCoverCanvas
-            key={file.id}
+            key={`${file.id}:${file.version}`}
             file={file}
             wholePart
-            layers={cover.settledCover?.face_colors?.layers}
+            layers={colors?.layers}
             fallback={image}
             className="size-full"
           />

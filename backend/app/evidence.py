@@ -98,7 +98,11 @@ def drawing_project_versions(document: StoredFile) -> list[list[str]]:
     Projects of its own folder are only listed. Inherited ones need the content hash of
     the copies of the same size, computed once per version.
     """
-    return [[item.path, item.version or ""] for item in drawing_projects_of(document)]
+    return project_versions(drawing_projects_of(document))
+
+
+def project_versions(items: list[SourceItem]) -> list[list[str]]:
+    return [[item.path, item.version or ""] for item in items]
 
 
 def drawing_project_snapshot(
@@ -110,11 +114,7 @@ def drawing_project_snapshot(
     see a project arrive or change in between.
     """
     items = drawing_projects_of(document)
-    names = distinct_names([item.path for item in items])
-    return (
-        [[name, str(item_file(item))] for name, item in zip(names, items, strict=True)],
-        [[item.path, item.version or ""] for item in items],
-    )
+    return project_files(items), project_versions(items)
 
 
 def drawing_project_files(document: StoredFile) -> list[list[str]]:
@@ -125,7 +125,10 @@ def drawing_project_files(document: StoredFile) -> list[list[str]]:
     folders can share a name: those carry as many folders in front as needed to tell
     them apart (`REV1/copy/plan.icp`, `REV2/copy/plan.icp`).
     """
-    items = drawing_projects_of(document)
+    return project_files(drawing_projects_of(document))
+
+
+def project_files(items: list[SourceItem]) -> list[list[str]]:
     return [
         [name, str(item_file(item))]
         for name, item in zip(
@@ -149,12 +152,13 @@ def distinct_names(paths: list[str]) -> list[str]:
     return names
 
 
-def drawing_key(document: StoredFile) -> str:
+def drawing_key(document: StoredFile, projects: list[list[str]] | None = None) -> str:
     # The reader identity (index version, own model and thresholds) is part of the key: improving
     # the reader invalidates cached drawing indexes without touching the study imports.
     # So are the `.icp` projects of the drawing's folder: adding, removing or changing one
     # asks for a new index. A drawing without them keeps the key it had before.
-    projects = drawing_project_versions(document)
+    if projects is None:
+        projects = drawing_project_versions(document)
     return digest(
         [
             RECIPE,
@@ -218,14 +222,14 @@ def queue(
     *,
     requested_by: uuid.UUID | None = None,
     source_user: uuid.UUID | None = None,
-    retry_failed: bool = True,
+    full_ocr: bool = False,
 ) -> EvidenceJob:
     # Serialize creation/update for this identity, including concurrent requests.
     session.execute(
         text("SELECT pg_advisory_xact_lock(:key)"),
         {"key": job_id(kind, target).int % (2**63 - 1)},
     )
-    job = session.get(EvidenceJob, job_id(kind, target))
+    job = session.get(EvidenceJob, job_id(kind, target), populate_existing=True)
     if job is None:
         job = EvidenceJob(
             id=job_id(kind, target),
@@ -234,8 +238,18 @@ def queue(
             part_id=target if kind == "study" else None,
             file_id=target if kind == "drawing" else None,
         )
-    elif job.cache_key == key and (job.state != "error" or not retry_failed):
-        return job
+    elif job.cache_key == key:
+        if (
+            kind == "drawing"
+            and full_ocr
+            and job.state == "ready"
+            and job.payload.get("signature", {}).get("search_mode") == "vector_numbers"
+        ):
+            job.payload = {"_vector_index": job.payload}
+        elif job.state not in {"error", "empty"}:
+            return job
+    elif kind == "drawing":
+        job.payload = {}
     job.cache_key, job.state, job.message = key, "queued", None
     if requested_by is not None:
         job.payload = {**job.payload, "_refresh_requested_by": str(requested_by)}
@@ -344,6 +358,31 @@ def publish_study(
     return result
 
 
+def merge_drawing_marks(
+    vector: list[dict[str, Any]], full: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Keep the stable vector IDs when full-page OCR finds the same numbered label."""
+    locations: dict[tuple[int, str], list[list[float]]] = {}
+    for mark in vector:
+        for candidate in mark["candidates"]:
+            locations.setdefault((mark["page"], candidate["label"]), []).append(
+                mark["box"]
+            )
+    merged = vector.copy()
+    for mark in full:
+        x0, y0, x1, y1 = mark["box"]
+        if mark.get("method") == "numbered" and any(
+            max(x0, left) <= min(x1, right) and max(y0, top) <= min(y1, bottom)
+            for candidate in mark["candidates"]
+            for left, top, right, bottom in locations.get(
+                (mark["page"], candidate["label"]), []
+            )
+        ):
+            continue
+        merged.append(mark)
+    return merged
+
+
 def process_next(stop: threading.Event) -> bool:
     with Session(engine) as session:
         job = session.exec(
@@ -391,7 +430,9 @@ def process_next(stop: threading.Event) -> bool:
                             sys.executable,
                             "-m",
                             "app.evidence_converter",
-                            job.kind,
+                            "drawing-full"
+                            if job.kind == "drawing" and "_vector_index" in job.payload
+                            else job.kind,
                             str(source),
                             temporary,
                             *([json.dumps(projects)] if projects else []),
@@ -437,6 +478,10 @@ def process_next(stop: threading.Event) -> bool:
                     data.pop("source", None)
                     for page in data["pages"]:
                         page.pop("image", None)
+                    if previous := active.payload.get("_vector_index"):
+                        data["balloons"] = merge_drawing_marks(
+                            previous["balloons"], data["balloons"]
+                        )
                 elif part:
                     session.refresh(part)
                     if study_key(part) != key:

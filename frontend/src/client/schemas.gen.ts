@@ -4932,6 +4932,11 @@ export const ReferenceProposalSchema = {
             type: 'array',
             title: 'Candidates',
             default: []
+        },
+        include_candidates: {
+            type: 'boolean',
+            title: 'Include Candidates',
+            default: false
         }
     },
     type: 'object',

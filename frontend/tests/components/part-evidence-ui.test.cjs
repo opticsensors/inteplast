@@ -524,6 +524,52 @@ test("the piece's drawing file opens its own page and Back restores the piece", 
   assert.deepEqual(await state(page), previous)
 })
 
+test("opening a marked CAD waits for the piece cover and keeps the folder action", async (t) => {
+  const page = await mount(t, "/features")
+  await page.route("**/api/v1/files/test-step/preview*", () => {})
+  await page.route("**/api/v1/files/colored-png?*", (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOioAAAAASUVORK5CYII=", "base64"),
+    }),
+  )
+  await page.evaluate(async () => {
+    const { CatalogService, OpenAPI } = await import("/tests/components/fixtures/api.js")
+    OpenAPI.BASE = location.origin
+    localStorage.setItem("access_token", "gallery-test")
+    const file = { id: "test-step", filename: "cube.stp", version: "v1", size: 1000, content_type: "model/step" }
+    window.review.attachments = [{ kind: "part", name: file.filename, primary: true, file }]
+    window.review.attachmentFolders = { part: "https://example.invalid/cad" }
+    const detail = await CatalogService.readPartDetail({ partId: "part-one" })
+    detail.part.has_face_marks = true
+    detail.part.image = { id: "gray-png", content_type: "image/png" }
+    CatalogService.readPartDetail = async () => detail
+    window.review.pendingCover = new Promise((resolve) => {
+      window.review.finishCover = () => resolve({
+        cad: file,
+        image: detail.part.image,
+        face_colors: {
+          key: "marks", layers: [{ feature_id: "feature-one" }], review: {},
+          images: { part: { id: "colored-png", content_type: "image/png" } },
+        },
+      })
+    })
+    return window.review.navigate({
+      to: "/parts/$partId/fichero/$fileId", params: { partId: "part-one", fileId: file.id },
+    })
+  })
+  await expect(page.getByText("Cargando modelo CAD…")).toBeVisible()
+  await expect(page.getByRole("link", { name: "Abrir carpeta en SharePoint" })).toHaveAttribute("href", "https://example.invalid/cad")
+  await expect(page.getByRole("link", { name: "Editar archivos de la pieza" })).toHaveCount(0)
+  await page.evaluate(() => window.review.finishCover())
+  const poster = page.locator('img[src*="colored-png"]')
+  await expect(poster).toBeVisible()
+  const src = await poster.getAttribute("src")
+  assert.ok(!(await page.evaluate(() => window.review.accessRequests)).includes("gray-png"))
+  await page.evaluate(() => window.review.navigate({ to: "/parts/$partId", params: { partId: "part-one" } }))
+  await expect(page.getByRole("button", { name: "Ampliar portada" }).locator("img")).toHaveAttribute("src", src)
+})
+
 test("the cover and the CAD attachment in another tab reuse the prepared STEP", async (t) => {
   const cube = require("./prepared-cube.cjs")(path.join(artifacts, String(process.pid), "cad"))
   const glb = fs.readFileSync(cube)
@@ -1578,6 +1624,61 @@ test("a tooltip does not include distant cavities from the same sampling", async
   await expect(tooltip.getByText("C13", { exact: true })).toBeVisible()
   await point.press("Escape")
   await expect(tooltip).toHaveCount(0)
+})
+
+test("a drawing offers the full search only for a missing cota after quick preparation", async (t) => {
+  const page = await mount(t)
+  await page.evaluate(() => {
+    const review = window.review
+    review.drawingIndex = { state: "empty", payload: {}, reviews: [] }
+    review.drawingRequests = []
+    review.prepareDrawing = async ({ fullOcr }) => {
+      review.drawingRequests.push(fullOcr)
+      const word = (text) => ({ id: text, text, method: "pdf", page: 1, box: [0, 0, 0.1, 0.1] })
+      if (fullOcr) {
+        await new Promise((resolve) => { review.finishDrawing = resolve })
+      }
+      review.drawingIndex = {
+        state: "ready", reviews: [],
+        payload: {
+          signature: fullOcr ? {} : { search_mode: "vector_numbers" },
+          words: fullOcr ? [word("N170"), word("N999")] : [word("N170")],
+          balloons: [], notices: [],
+        },
+      }
+      return review.drawingIndex
+    }
+  })
+  await page.getByRole("button", { name: "Plano", exact: true }).click()
+  const prepare = page.getByRole("button", { name: "Localizar cotas", exact: true })
+  const search = page.getByRole("textbox", { name: "Buscar cota en el plano" })
+  const expand = page.getByRole("button", { name: "Buscar esta cota en el plano completo" })
+  await expect(prepare).toBeEnabled()
+  await expect(search).toHaveCount(0)
+  await expect(expand).toHaveCount(0)
+  await prepare.click()
+  await expect(search).toHaveValue("N170")
+  await expect(prepare).toHaveCount(0)
+  await expect(page.getByRole("status")).toHaveText("1 resultado")
+  await expect(expand).toHaveCount(0)
+  for (const query of ["", "pieza", "N"]) {
+    await search.fill(query)
+    await expect(expand).toHaveCount(0)
+  }
+  await search.fill("999")
+  await expect(expand).toBeEnabled()
+  assert.deepEqual(await page.evaluate(() => window.review.drawingRequests), [false])
+  await expand.click()
+  await expect(page.getByRole("button", { name: "Buscando en el plano completo…" })).toBeDisabled()
+  await search.fill("N170")
+  await expect(page.getByRole("status")).toHaveText("1 resultado")
+  await page.evaluate(() => window.review.finishDrawing())
+  await search.fill("N999")
+  await expect(page.getByRole("status")).toHaveText("1 resultado")
+  await search.fill("N888")
+  await expect(page.getByRole("status")).toHaveText("0 resultados")
+  await expect(expand).toHaveCount(0)
+  assert.deepEqual(await page.evaluate(() => window.review.drawingRequests), [false, true])
 })
 
 for (const mobile of [false, true]) {

@@ -13,10 +13,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { useCatalogCover } from "@/hooks/useCatalogCover"
-import { useFaceImage } from "@/hooks/useFaceImage"
 import { fileErrorMessage } from "@/hooks/useFileAccess"
-import { useGrayImage } from "@/hooks/useGrayImage"
+import { usePartPreview } from "@/hooks/usePartPreview"
 import { usePrepareCover } from "@/hooks/usePrepareCover"
 import { cn } from "@/lib/utils"
 
@@ -31,31 +29,22 @@ export function PartThumbnail({
   className?: string
   wrapperClassName?: string
 }) {
-  const check = useCatalogCover(
-    part.deferred_cover_part_id ?? (part.has_face_marks ? part.id : undefined),
-  )
-  const { image, loading, error, retry } = useGrayImage({
-    ...part,
-    ...check.cover,
-  })
-  const colored = useFaceImage(part.id, check.settledCover)
+  const { ref, image, loading, error, checking, retry } = usePartPreview(part)
   return (
     <div
-      ref={check.ref}
+      ref={ref}
       className={wrapperClassName}
       title={error ? fileErrorMessage(error) : undefined}
     >
       <FeatureThumbnail
-        feature={{ name: partLabel(part), image: colored.image ?? image }}
+        feature={{ name: partLabel(part), image }}
         className={className}
         fit="contain"
-        coverError={check.error || colored.error || (!image && error)}
-        checking={check.checking}
-        retryCover={
-          check.error ? check.retry : colored.error ? colored.retry : retry
-        }
+        coverError={error}
+        checking={checking}
+        retryCover={retry}
       />
-      {(loading || colored.loading) && (
+      {loading && (
         <Loader2
           aria-label="Preparando portada"
           className="absolute bottom-2 right-2 size-4 animate-spin text-muted-foreground"
@@ -67,12 +56,7 @@ export function PartThumbnail({
 
 export function PartCover({ part }: { part: PartCardPublic }) {
   const [expanded, setExpanded] = useState(false)
-  const gray = useGrayImage(part)
-  const check = useCatalogCover(part.has_face_marks ? part.id : undefined, true)
-  const colors = check.settledCover?.face_colors
-  const colored = useFaceImage(part.id, check.settledCover)
-  const image = colored.image ?? gray.image
-  const loading = gray.loading || colored.loading
+  const { colors, image, loading } = usePartPreview(part, true)
   const cad =
     part.cad && /\.(step|stp)$/i.test(part.cad.filename) ? part.cad : undefined
   const name = partLabel(part)
@@ -118,12 +102,7 @@ export function PartCover({ part }: { part: PartCardPublic }) {
           </DialogHeader>
           <div data-slot="cover-surface" className="relative min-h-0 w-full">
             {cad ? (
-              <PartCadViewer
-                file={cad}
-                part={part}
-                fallback={fallback}
-                className="h-full"
-              />
+              <PartCadViewer file={cad} part={part} className="h-full" />
             ) : (
               fallback
             )}

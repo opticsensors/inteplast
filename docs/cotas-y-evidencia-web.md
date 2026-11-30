@@ -231,10 +231,27 @@ inventario si hay cambios. Comprueba en las carpetas candidatas la versión de l
 proyectos y la identidad de las copias del PDF. Si la unidad no admite esta consulta
 incremental, se enumeran sus carpetas.
 
-La primera búsqueda se prepara desde el visor. El servidor ejecuta `app.ingestion.drawing.build_index`
-en un subproceso; OCR y extracción de números ocurren una vez por versión. Las propuestas
+«Localizar cotas» prepara la búsqueda de ese plano desde el visor. El catálogo y el visor
+consultan los resultados guardados. Si el ICP proporciona posiciones verificadas, quedan
+disponibles de inmediato tras la verificación. Cuando falta esa información, el servidor
+ejecuta `app.ingestion.drawing.build_index` en un subproceso y guarda el índice por versión. Las propuestas
 no se dan por verificadas. La revisión humana guarda número y ubicación del candidato
 real del índice: el cliente no puede inventar coordenadas mediante ese endpoint.
+
+En los PDF de CAD que dibujan «No. 123» con trazos, la primera lectura reconoce
+solo esos grupos de trazos, incluidas las etiquetas verticales. Si encuentra al menos
+20 ubicaciones con suficiente confianza, el buscador guarda el resultado y queda
+disponible. Al buscar un número sin coincidencias aparece «Buscar esta cota en el
+plano completo». Al pulsarlo se leen las hojas completas con OCR y se conservan
+las ubicaciones anteriores durante y después de la lectura.
+Los planos escaneados y los que carecen de una serie reconocible siguen la lectura
+completa habitual.
+
+En la comprobación local del 30/11/2026 con la 3186 (Bearing Plate LC2), el lector
+encontró 283 números distintos en las cinco hojas en 26 segundos desde su arranque.
+Entre ellos aparecen los 167 números base de las mediciones de la pieza,
+agrupando las subcotas de N310 y N311 por su número de plano. Se comprobó
+visualmente la posición de N101 en la primera hoja.
 
 Un cambio de `StoredFile.version` invalida el índice. Las revisiones anteriores se conservan
 ligadas al hash, pero no se aplican a otros bytes. Los originales externos cambiados se

@@ -12,17 +12,11 @@ export const FILE_LABELS = {
   document: "Documento / Otro",
 }
 export const FILE_ICONS = { ...ASSET_ICONS, document: FileText }
-export const FILE_KINDS = [
-  "part",
-  "scan",
-  "mold",
-  "drawing",
-  "moldflow",
-  "document",
-] as const
 export const PRIMARY_KINDS = ["part", "scan", "mold", "drawing"] as const
 export const canBePrimary = (kind: PartFileInput["kind"]) =>
   PRIMARY_KINDS.some((value) => value === kind)
+export const isCadOrScan = (kind: PartFileInput["kind"]) =>
+  kind === "part" || kind === "scan"
 export type FileDraft = PartFileInput & {
   key: string
   file?: FilePublic
@@ -33,11 +27,18 @@ let nextDraftId = 0
 // These keys identify unsaved UI rows, including installations served over LAN HTTP.
 export const newFileKey = () => `draft-file-${++nextDraftId}`
 
-export function normalizePrimaries(files: FileDraft[]): FileDraft[] {
+export function normalizePrimaries(
+  files: FileDraft[],
+  ...editedKinds: FileDraft["kind"][]
+): FileDraft[] {
   const chosen = new Map<string, string>()
   for (const file of files)
     if (canBePrimary(file.kind) && file.primary && !chosen.has(file.kind))
       chosen.set(file.kind, file.key)
+  for (const kind of editedKinds.filter(isCadOrScan)) {
+    const remaining = files.filter((file) => file.kind === kind)
+    if (remaining.length === 1) chosen.set(kind, remaining[0].key)
+  }
   return files.map((file) => ({
     ...file,
     primary: chosen.get(file.kind) === file.key,
@@ -68,13 +69,13 @@ export function savedFiles(data?: PartDetailPublic): FileDraft[] {
 
 export function discoveredFiles(folder: FolderDiscovery): FileDraft[] {
   return folder.references.flatMap(
-    ({ kind, path, source_version, candidates }) => {
-      // Keep all drawing candidates; the chosen reference remains the primary.
-      // A new folder may have several drawings and no provable main drawing.
+    ({ kind, path, source_version, candidates, include_candidates }) => {
+      // Keep additional attachments when the folder proposal includes them.
       // An existing piece already records the user's selection, including removals.
-      if (!path && (kind !== "drawing" || folder.existing_part)) return []
+      const includeAll = kind === "drawing" || include_candidates
+      if (!path && (!includeAll || folder.existing_part)) return []
       const choices =
-        kind === "drawing"
+        includeAll
           ? [
               ...(path ? [{ path, source_version }] : []),
               ...(candidates ?? []).filter(

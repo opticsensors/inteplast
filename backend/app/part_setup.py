@@ -13,7 +13,8 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
 
-from app import automatic_measurements, measurement_imports, sharepoint
+from app import automatic_measurements, measurement_imports, piece_folders, sharepoint
+from app.core.config import settings
 from app.evidence import queue, register_document, study_key
 from app.file_sources import (
     SourceError,
@@ -62,6 +63,7 @@ class ReferenceCandidate(BaseModel):
 
 class ReferenceProposal(ReferenceChoice):
     candidates: list[ReferenceCandidate] = []
+    include_candidates: bool = False
 
 
 class FeatureSuggestion(BaseModel):
@@ -213,6 +215,50 @@ def reference_candidates(
     """
     candidates: dict[str, list[ReferenceCandidate]] = defaultdict(list)
     notices: list[str] = []
+    if settings.ASSETS_FOLDER_LAYOUT == "structured":
+        icp_folders = set()
+        for section in piece_folders.children(folder_path):
+            role = piece_folders.folder_role(section.name)
+            if not section.directory or role not in {"design", "mold", "scan"}:
+                continue
+            for item in piece_folders.children(section.path):
+                if item.directory:
+                    continue
+                if role == "design" and item.suffix == ".icp":
+                    icp_folders.add(section.path)
+                    continue
+                kind: ReferenceKind
+                if role == "design" and item.suffix == ".pdf":
+                    kind = "drawing"
+                elif role == "design" and item.suffix in {".stp", ".step"}:
+                    kind = "part"
+                elif role == "scan" and item.suffix in {
+                    ".stl",
+                    ".ply",
+                    ".obj",
+                    ".glb",
+                    ".gltf",
+                }:
+                    kind = "scan"
+                elif role == "mold" and item.suffix in {".stp", ".step"}:
+                    kind = "mold"
+                else:
+                    continue
+                checked = item if item.version is not None else source_item(item.path)
+                candidates[kind].append(
+                    ReferenceCandidate(
+                        path=item.path,
+                        source_version=checked.version or "",
+                        size=checked.size or 0,
+                    )
+                )
+        if len(candidates["drawing"]) > 1:
+            notices.append(
+                "Hay varios PDF en el primer nivel de Diseño: "
+                + ", ".join(c.path for c in candidates["drawing"])
+            )
+            candidates["drawing"].clear()
+        return candidates, notices, icp_folders
     files = folder_files(folder_path)
     icp_folders = {
         PurePosixPath(item.path).parent.as_posix()
@@ -300,6 +346,8 @@ def proposed_reference(
     part_choices: list[ReferenceCandidate],
 ) -> ReferenceCandidate | None:
     """Only a coherent single scope can receive a star. Order is for display."""
+    if settings.ASSETS_FOLDER_LAYOUT == "structured" and kind == "drawing":
+        return choices[0] if len(choices) == 1 else None
     if (
         kind == "part"
         and len(choices) == 1
@@ -376,6 +424,12 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
             422, "Selecciona la carpeta de una pieza dentro del origen."
         )
     root = source_item(folder_path, directory=True)
+    feature_folders = list(PurePosixPath(folder_path).parts[:-1])
+    if settings.ASSETS_FOLDER_LAYOUT == "structured":
+        canonical, feature_folders = piece_folders.piece_location(folder_path)
+        if canonical != folder_path:
+            folder_path = canonical
+            root = source_item(folder_path, directory=True)
     candidates, notices, icp_folders = reference_candidates(folder_path)
     part = session.exec(select(Part).where(Part.folder_path == folder_path)).first()
     current = primary_files(session, part.id) if part else {}
@@ -409,6 +463,8 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
                 if selected
                 else None,
                 candidates=choices,
+                include_candidates=settings.ASSETS_FOLDER_LAYOUT == "structured"
+                and kind in {"part", "scan"},
             )
         )
         if choices and not selected and not existing and kind not in chosen:
@@ -423,7 +479,7 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
         notices=notices,
         code=part.code if part else proposed_code(folder_path),
         existing_part=PartPublic.model_validate(part) if part else None,
-        suggested_features=suggested_features(session, folder_path),
+        suggested_features=suggested_features(session, feature_folders),
     )
 
 
@@ -441,7 +497,7 @@ def feature_key(name: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", folded))
 
 
-def suggested_features(session: Session, folder_path: str) -> list[FeatureSuggestion]:
+def suggested_features(session: Session, folders: list[str]) -> list[FeatureSuggestion]:
     """Catalogue features named exactly like a folder above the piece, once each.
 
     Every folder between the source root and the piece counts, without its order
@@ -449,7 +505,6 @@ def suggested_features(session: Session, folder_path: str) -> list[FeatureSugges
     features of the catalogue suggests neither. No piece is linked until it is created
     with the user's own selection.
     """
-    folders = PurePosixPath(folder_path).parts[:-1]
     if not folders:
         return []
     by_key: dict[str, list[Feature]] = defaultdict(list)
@@ -601,10 +656,16 @@ def save_references(
             session.add(selected)
 
 
+def refresh_files(folder: str) -> list[SourceItem]:
+    if settings.ASSETS_FOLDER_LAYOUT == "structured":
+        return piece_folders.measurement_files(folder)
+    return folder_files(folder)
+
+
 def refresh(session: Session, part: Part, user_id: uuid.UUID) -> PartRefreshResult:
     from app.previews import queue_part_previews
 
-    paths = folder_files(part.folder_path or "")
+    paths = refresh_files(part.folder_path or "")
     used_files: dict[str, str] = {}
     added, skipped = automatic_measurements.refresh(
         session, part, user_id, paths, used_files=used_files

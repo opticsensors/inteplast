@@ -96,7 +96,7 @@ function PartFile() {
         title={displayName}
         subtitle={displayName !== file.filename ? file.filename : undefined}
       >
-        <EditAttachmentLink partId={partId} />
+        {kind !== "part" && <EditAttachmentLink partId={partId} />}
       </AttachmentHeader>
       <Suspense
         fallback={

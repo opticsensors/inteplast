@@ -48,6 +48,15 @@ def folder_name(path: str) -> str:
     """Validate through the source adapter, keeping local paths out of the UI."""
     try:
         source_item(path, directory=True)
+        if settings.ASSETS_FOLDER_LAYOUT == "structured":
+            from app.piece_folders import piece_location
+
+            canonical, _ = piece_location(path)
+            if canonical != path:
+                raise HTTPException(
+                    422,
+                    f"Esta carpeta es una remisión. Usa la carpeta de datos {canonical}.",
+                )
     except SourceError as error:
         raise HTTPException(status_code=error.status_code, detail=error.message)
     return (PurePosixPath(path).name if path else settings.ASSETS_SOURCE_NAME)[:255]

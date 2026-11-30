@@ -19,6 +19,14 @@
 
 **Cuando rellenáis el intern después de medir, ¿sabéis qué plan de retoques o qué acción concreta estáis comprobando?** Si Metrología dispone de esa información, proponemos que escriba «Verifica plan 10» o «Verifica acción 10.1» en `HISTORY`, columna F (`Remarks`). Si solo la conoce quien gestiona el plan, ¿puede esa persona identificar en el PowerPoint el intern que lo comprobó? [Planes y ejemplos en A20](#a20-planes-correccion) · [Propuesta para la carpeta](estructura-de-carpetas-por-pieza.md#retoques-del-molde)
 
+<a id="formato-plano-vigente"></a>
+
+## Formato del plano para localizar cotas · Pendiente de acordar con INTEPLAST · 30/11/2026
+
+**¿Podéis entregar un PDF vigente por pieza, de una hoja cuando las cotas sean legibles, o de varias hojas complementarias si hacen falta?** Todas las hojas deben pertenecer a la misma revisión. Las versiones anteriores y las hojas que una corrección haya sustituido se guardan en el histórico como archivos separados.
+
+El PDF disponible para la 3186 reúne tres variantes en cinco hojas de la misma revisión (6494730, rev. 002). Según la tabla de la quinta hoja, a la variante de la 3186 le corresponden tanto N101, dibujada en la hoja 1, como N1200, en la hoja 3. La aplicación debe poder seguir ambas cotas. [Plan de contenido de los ficheros por pieza](contenido-de-los-ficheros-por-pieza.md)
+
 <a id="consulta-metodo-medicion"></a>
 
 ## Consulta sobre el método de medición · 27/11/2026

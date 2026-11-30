@@ -776,7 +776,9 @@ test("a feature file checks availability on each opening and stays idle while re
       }),
     )
   await open()
-  await expect(page.getByRole("link", { name: "Editar archivos de la pieza" })).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Editar archivos de la pieza" }),
+  ).toBeVisible()
   await expect(page.getByRole("link", { name: "Descargar" })).toHaveCount(0)
   await page.clock.fastForward(65_000)
   assert.deepEqual(await page.evaluate(() => window.review.statusRequests), [
@@ -891,7 +893,7 @@ test("reference changes stay in the draft, survive membership updates and cancel
     .getByRole("button", { name: "Cambiar original.step", exact: true })
     .click()
   await expect(
-    page.getByRole("textbox", { name: "Nombre de original.step" }),
+    page.getByRole("button", { name: "Cambiar original.step", exact: true }),
   ).toBeVisible()
   selectedPath = "Other/invalid.step"
   await page
@@ -905,8 +907,8 @@ test("reference changes stay in the draft, survive membership updates and cancel
     .getByRole("button", { name: "Cambiar original.step", exact: true })
     .click()
   await expect(
-    page.getByRole("textbox", {
-      name: "Nombre de replacement.step",
+    page.getByRole("button", {
+      name: "Cambiar replacement.step",
       exact: true,
     }),
   ).toBeVisible()
@@ -919,8 +921,8 @@ test("reference changes stay in the draft, survive membership updates and cancel
   await page.getByRole("button", { name: "Desvincular Bolt Eye" }).click()
   await expect(page.getByText("Sin features vinculados.")).toBeVisible()
   await expect(
-    page.getByRole("textbox", {
-      name: "Nombre de replacement.step",
+    page.getByRole("button", {
+      name: "Cambiar replacement.step",
       exact: true,
     }),
   ).toBeVisible()
@@ -940,7 +942,7 @@ test("reference changes stay in the draft, survive membership updates and cancel
   ).toBeVisible()
   await page.getByRole("button", { name: "Editar pieza", exact: true }).click()
   await expect(
-    page.getByRole("textbox", { name: "Nombre de original.step" }),
+    page.getByRole("button", { name: "Cambiar original.step", exact: true }),
   ).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Quitar DRW.pdf", exact: true }),
@@ -949,6 +951,7 @@ test("reference changes stay in the draft, survive membership updates and cancel
 
 test("reference save failure keeps the draft and retry saves header and files without refreshing data", async (t) => {
   const page = await referencePiece(t)
+  await expect(page.locator("#archivos [aria-haspopup]")).toHaveCount(0)
   let selectedPath = "3212 Pump Housing/replacement.step"
   await page.route("**/__native-picker", (route) =>
     route.fulfill({ json: { path: selectedPath } }),
@@ -957,8 +960,8 @@ test("reference save failure keeps the draft and retry saves header and files wi
     .getByRole("button", { name: "Cambiar original.step", exact: true })
     .click()
   await expect(
-    page.getByRole("textbox", {
-      name: "Nombre de replacement.step",
+    page.getByRole("button", {
+      name: "Cambiar replacement.step",
       exact: true,
     }),
   ).toBeVisible()
@@ -967,7 +970,7 @@ test("reference save failure keeps the draft and retry saves header and files wi
     .getByRole("button", { name: "Añadir Escaneo", exact: true })
     .click()
   await expect(
-    page.getByRole("textbox", { name: "Nombre de scan.stl", exact: true }),
+    page.getByRole("button", { name: "Cambiar scan.stl", exact: true }),
   ).toBeVisible()
   await page
     .getByRole("button", { name: "Quitar DRW.pdf", exact: true })
@@ -985,8 +988,8 @@ test("reference save failure keeps the draft and retry saves header and files wi
     "No se pudo guardar la pieza",
   )
   await expect(
-    page.getByRole("textbox", {
-      name: "Nombre de replacement.step",
+    page.getByRole("button", {
+      name: "Cambiar replacement.step",
       exact: true,
     }),
   ).toBeVisible()
@@ -1332,7 +1335,7 @@ test("the graph background follows the theme and a cut graph says so", async (t)
   await expect(graph).toHaveAttribute("data-nodes", "1")
 })
 
-test("Planos shows every drawing as a grid, with thumbnails, component and revision", async (t) => {
+test("Planos shows the part title and status below each drawing thumbnail", async (t) => {
   const page = await mount(t)
   // The base thumbnail is served; any other one fails and shows the drawing icon.
   const png = Buffer.from(
@@ -1365,8 +1368,10 @@ test("Planos shows every drawing as a grid, with thumbnails, component and revis
       },
     ]
     window.review.thumbnailBusy = { "drawing-base": 1 }
-    window.review.icpVerified = { "drawing-base": true }
-    window.review.icpBusy = { "drawing-base": 1 }
+    window.review.drawingMarks = {
+      "drawing-base": ["verified_icp"],
+      "drawing-tapa": ["none"],
+    }
   })
   await page.getByRole("button", { name: "Planos", exact: true }).click()
   assert.equal(
@@ -1376,24 +1381,26 @@ test("Planos shows every drawing as a grid, with thumbnails, component and revis
   // Always a grid: no view switch here.
   await expect(page.getByRole("group", { name: "Vista" })).toHaveCount(0)
   await expect(page.locator("[data-view=drawings]")).toBeVisible()
-  const base = page.getByRole("button", { name: "Abrir plano base.pdf · 3212" })
-  const tile = base.locator("..")
+  const openDrawing = page.getByRole("button", {
+    name: "Abrir plano de 3212 - Pump Housing",
+    exact: true,
+  })
+  await expect(openDrawing).toHaveCount(2)
+  const tile = openDrawing.first().locator("..")
   await expect(
-    tile.getByText("3212 - Pump Housing", { exact: true }),
+    tile.getByRole("heading", { name: "3212 - Pump Housing", exact: true }),
   ).toBeVisible()
-  await expect(tile.getByText("BASE · rev. 07", { exact: true })).toBeVisible()
+  await expect(tile.getByText(/base\.pdf|BASE · rev\. 07/)).toHaveCount(0)
   // Busy once: a placeholder, then the server's thumbnail.
   await expect(
-    tile.getByRole("img", { name: "Primera página de base.pdf" }),
+    tile.getByRole("img", { name: "Plano de 3212 - Pump Housing" }),
   ).toHaveAttribute("src", /thumbnails\/drawing-base\.png$/, { timeout: 8000 })
   assert.ok(
     (await page.evaluate(() => window.review.thumbnailRequests)).filter(
       (id) => id === "drawing-base",
     ).length >= 2,
   )
-  const tapa = page
-    .getByRole("button", { name: "Abrir plano tapa.pdf · 3212" })
-    .locator("..")
+  const tapa = openDrawing.nth(1).locator("..")
   await expect(tapa.getByText(/rev\./)).toHaveCount(0)
   // Strict verification takes priority over the ordinary mark detection.
   await expect(
@@ -1414,7 +1421,7 @@ test("Planos shows every drawing as a grid, with thumbnails, component and revis
       (params) => params.familyId === "family-pump",
     ),
   )
-  await base.click()
+  await openDrawing.first().click()
   await page.waitForFunction(
     () =>
       window.review.location().pathname ===
@@ -1693,30 +1700,29 @@ test("a .icp label removed on the server is gone when Planos opens again", async
   const page = await mount(t)
   await page.evaluate(drawingsFixture)
   await page.evaluate(() => {
-    window.review.icpVerified = { "drawing-base": true }
+    window.review.drawingMarks = { "drawing-base": ["verified_icp"] }
   })
   await page.getByRole("button", { name: "Planos", exact: true }).click()
   const label = page.getByText("Globos verificados con .icp", { exact: true })
   await expect(label).toBeVisible()
   // The .icp is withdrawn: the drawing PDF itself has not changed.
   await page.evaluate(() => {
-    window.review.icpVerified = { "drawing-base": false }
+    window.review.drawingMarks = { "drawing-base": ["not_analyzed"] }
   })
   await page.getByRole("button", { name: "Todo", exact: true }).click()
   await expect(label).toHaveCount(0)
   await page.getByRole("button", { name: "Planos", exact: true }).click()
   await expect(
-    page.getByRole("button", { name: "Abrir plano base.pdf · 3212" }),
+    page.getByRole("button", { name: "Abrir plano de 3212 - Pump Housing" }),
   ).toBeVisible()
   await page.waitForFunction(
     () =>
-      window.review.icpRequests.filter((id) => id === "drawing-base").length >=
-      2,
+      window.review.markReads.filter((id) => id === "drawing-base").length >= 2,
   )
   await expect(label).toHaveCount(0)
 })
 
-test("a drawing queued for minutes still shows its .icp result while the page is open", async (t) => {
+test("leaving Planos open never starts localization on an untouched drawing", async (t) => {
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   t.after(() => page.close())
@@ -1731,19 +1737,16 @@ test("a drawing queued for minutes still shows its .icp result while the page is
   )
   await reload(page)
   await page.evaluate(drawingsFixture)
-  await page.evaluate(() => {
-    window.review.icpVerified = { "drawing-base": true }
-    // About five minutes of "busy" at one answer every three seconds.
-    window.review.icpBusy = { "drawing-base": 100 }
-  })
   await page.getByRole("button", { name: "Planos", exact: true }).click()
-  const label = page.getByText("Globos verificados con .icp", { exact: true })
-  await expect(label).toHaveCount(0)
+  const label = page.getByText("Pendiente de analizar", { exact: true })
+  await expect(label).toBeVisible()
   await page.clock.runFor(320_000)
   await expect(label).toBeVisible()
-  const asked = await page.evaluate(
-    () =>
-      window.review.icpRequests.filter((id) => id === "drawing-base").length,
+  assert.deepEqual(await page.evaluate(() => window.review.markReads), [
+    "drawing-base",
+  ])
+  assert.deepEqual(
+    await page.evaluate(() => window.review.icpRequests ?? []),
+    [],
   )
-  assert.ok(asked > 100, `asked ${asked} times`)
 })

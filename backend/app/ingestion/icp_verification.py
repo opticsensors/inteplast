@@ -19,6 +19,7 @@ On the 21 pieces of Exemples this accepted 7 files and none of 283 projects of o
 pieces. It is a positive label only: a page that does not pass is not proved wrong.
 """
 
+import hashlib
 import math
 import re
 from pathlib import Path
@@ -30,9 +31,8 @@ import numpy as np
 
 from app.ingestion import icp
 
-# v2 (18/11/2026): the drawing reader must also associate the page. Bumping it
-# invalidates every cached result of the previous rule.
-RECIPE = "icp-verification-v2"
+# v3 also caches the searchable positions of the stamps accepted by the strict check.
+RECIPE = "icp-verification-v3"
 # Fixed resolution: at most 4 pixels per point and 3200 pixels on the long side.
 MAX_SCALE = 4.0
 MAX_SIDE = 3200
@@ -100,24 +100,21 @@ def cota(text: str) -> str | None:
 
 
 def reader_association(
-    pdf: Path, page: Any, projects: dict[str, list[icp.Stamp]], single_page: bool
-) -> tuple[str, str | None, set[str]]:
-    """How the drawing reader of the app associates the page, without OCR readings.
-
-    Returns the reason (`scale_and_drawn_balloons`, `approximate_scale`, `ambiguous_icp`
-    or `no_valid_fit`), the chosen project and the numbers it places.
-    """
-    from app.ingestion import drawing  # Heavy: only for pages that passed the check.
+    pdf: Path,
+    page: Any,
+    projects: dict[str, list[icp.Stamp]],
+    single_page: bool,
+    balloons: list[dict[str, Any]],
+    size: tuple[int, int],
+) -> tuple[str, icp.Placement | None]:
+    """The unique placement supported by the reader without any OCR readings."""
     from app.ingestion.balloon_reader import label_of
 
-    image, balloons, _ = drawing.balloon_source(pdf, page)
-    size = (image.shape[1], image.shape[0])
-    del image
     circles = [tuple(b["circle"][:3]) for b in balloons]
     empty: list[set[str]] = [set() for _ in balloons]
     sheet = (page.rect.width, page.rect.height)
 
-    def placed(name: str) -> Any:
+    def placed(name: str) -> icp.Placement | None:
         placement, _ = icp.choose(
             {name: projects[name]},
             circles,
@@ -130,17 +127,15 @@ def reader_association(
         )
         return placement
 
-    options = [name for name in sorted(projects) if placed(name)]
-    signatures = {icp.stamps_digest(projects[name]) for name in options}
+    options = [fit for name in sorted(projects) if (fit := placed(name))]
+    signatures = {icp.stamps_digest(projects[fit.file]) for fit in options}
     if len(signatures) != 1:
-        return ("ambiguous_icp" if signatures else "no_valid_fit"), None, set()
-    chosen = options[0]
-    placement = placed(chosen)
-    numbers = {n for stamp in placement.stamps if (n := cota(stamp["text"]))}
+        return ("ambiguous_icp" if signatures else "no_valid_fit"), None
+    placement = options[0]
     reason = (
         "approximate_scale" if placement.approximate else "scale_and_drawn_balloons"
     )
-    return reason, chosen, numbers
+    return reason, placement
 
 
 def verify(pdf: Path, projects: dict[str, Path]) -> dict[str, Any]:
@@ -153,6 +148,7 @@ def verify(pdf: Path, projects: dict[str, Path]) -> dict[str, Any]:
             read[name] = None
     readable = {name: stamps for name, stamps in read.items() if stamps}
     pages = []
+    locations = []
     with fitz.open(pdf) as document:
         single_page = len(document) == 1
         for page in document:
@@ -170,26 +166,44 @@ def verify(pdf: Path, projects: dict[str, Path]) -> dict[str, Any]:
                     )
                 }
                 if len(valid) == 1:
+                    from app.ingestion import drawing
+
                     name, matches = next(iter(valid.items()))
                     record.update(strict=name, matched=len(matches))
-                    reason, chosen, numbers = reader_association(
-                        pdf, page, readable, single_page
+                    image, balloons, _ = drawing.balloon_source(pdf, page)
+                    image_size = (image.shape[1], image.shape[0])
+                    del image
+                    reason, placement = reader_association(
+                        pdf, page, readable, single_page, balloons, image_size
                     )
                     exact = {n for text in matches if (n := cota(text))}
                     record["association"] = reason
                     if (
                         reason == "scale_and_drawn_balloons"
-                        and chosen is not None
-                        and icp.stamps_digest(readable[chosen])
+                        and placement is not None
+                        and icp.stamps_digest(readable[placement.file])
                         == icp.stamps_digest(readable[name])
                         and exact
-                        and exact <= numbers
+                        and exact <= {cota(stamp["text"]) for stamp in placement.stamps}
                     ):
                         record["project"] = name
+                        drawing.identify_balloons(balloons, page.number + 1)
+                        drawing.apply_placement(placement, balloons, image_size, page)
+                        locations.extend(
+                            b for b in balloons if b.get("method") == "icp"
+                        )
             pages.append(record)
     verified = [page for page in pages if page.get("project")]
-    return {
+    result: dict[str, Any] = {
         "verified": bool(verified),
         "pages": pages,
         "unreadable": sorted(name for name, stamps in read.items() if not stamps),
     }
+    if locations:
+        result["search"] = {
+            "signature": {"sha256": hashlib.sha256(pdf.read_bytes()).hexdigest()},
+            "balloons": locations,
+            "words": [],
+            "notices": [],
+        }
+    return result

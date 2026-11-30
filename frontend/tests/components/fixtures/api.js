@@ -2,9 +2,11 @@
 export const OpenAPI = { BASE: "https://files.invalid" }
 export class ApiError extends Error {}
 export const EvidenceService = {
-  prepareDrawingMarks: async ({ fileId }) => {
+  readDrawingMarks: async ({ fileId }) => {
+    state().markReads ??= []
+    state().markReads.push(fileId)
     const sequence = state().drawingMarks?.[fileId]
-    if (!sequence?.length) return "none"
+    if (!sequence?.length) return "not_analyzed"
     return sequence.length > 1 ? sequence.shift() : sequence[0]
   },
   readMetrologyFilters: async () => FeaturesService.readFeatureFilters(),
@@ -324,16 +326,10 @@ export const FilesService = {
     state().screenshots[fileId] = image
     return image
   },
-  /** `window.review.icpVerified[fileId]`; `icpBusy[fileId]` answers "busy" first. */
   checkDrawingIcp: async ({ fileId }) => {
     state().icpRequests ??= []
     state().icpRequests.push(fileId)
-    const busy = state().icpBusy ?? {}
-    if (busy[fileId] > 0) {
-      busy[fileId]--
-      return { state: "busy", verified: null }
-    }
-    return { state: "ready", verified: Boolean(state().icpVerified?.[fileId]) }
+    throw new Error("The catalogue must only read saved results")
   },
   /** `window.review.thumbnailBusy[fileId]`: how many times to answer "busy" first. */
   prepareThumbnail: async ({ fileId }) => {

@@ -149,9 +149,9 @@ Esta ficha concentra composición, interacción y navegación. El contrato de ar
 - **Planos (18/11/2026):** cuarto tipo junto a Todo, Piezas y Features
   (`Catalog/CatalogDrawings.tsx`), siempre en cuadrícula y sin selector de vista. Muestra
   **todos** los planos de las piezas (no solo el principal) con los filtros de pieza,
-  feature, familia y cliente. Cada celda: miniatura de la primera página, nombre del archivo,
-  código de la pieza y, si están asignados en «Organizar por componentes», componente y
-  revisión. Mientras el servidor dibuja la miniatura aparece un marcador y se reintenta; si
+  feature, familia y cliente. Bajo la miniatura de la primera página aparecen el código y
+  el nombre de la pieza como título y, debajo, la etiqueta de lectura del plano.
+  Mientras el servidor dibuja la miniatura aparece un marcador y se reintenta; si
   no se puede cargar, el icono de plano. «Globos verificados con .icp» aparece cuando un
   `.icp` del plano pasa la comprobación estricta (ajuste 1:1 y aros detectados de forma
   independiente, con asociación del mismo proyecto por el lector en un PDF de una página).
@@ -159,8 +159,11 @@ Esta ficha concentra composición, interacción y navegación. El contrato de ar
   archivo .icp» si el lector ha situado sellos del proyecto, «Globos detectados» si encuentra
   una serie de aros con números legibles o «Numeración detectada» si reconoce marcas No./N°.
   Si solo encuentra aros dudosos muestra «Marcas sin identificar». «Sin marcas detectadas»
-  requiere una lectura completa. Al abrir Planos se comprueban las versiones y se prepara
-  cualquier índice pendiente. Mientras tanto aparece «Leyendo plano…». Si falla la lectura,
+  requiere una lectura completa. Al abrir Planos se consultan los resultados guardados de
+  la versión actual. Los planos nuevos o sustituidos muestran «Pendiente de analizar».
+  «Localizar cotas», en el visor, inicia la lectura de ese plano. La búsqueda reutiliza las
+  posiciones verificadas del ICP y recurre al OCR cuando hace falta. Un análisis en curso
+  muestra «Leyendo plano…» en el catálogo. Si falla la lectura,
   aparece «Lectura no disponible». Al pulsar se abre el plano en su pieza
   (`/parts/{id}/fichero/{fileId}`, el visor de planos actual).
   La miniatura y el visor muestran cada hoja en la orientación de lectura detectada.
@@ -182,9 +185,14 @@ Esta ficha concentra composición, interacción y navegación. El contrato de ar
   «Ver pieza» en el color principal. En Archivos se pulsa el tipo para abrir el fichero y
   ver su nombre. El tamaño queda alineado a la derecha de la fila.
 - En Archivos, los tipos de geometría se llaman «CAD pieza» y «CAD molde».
+  En edición, «CAD pieza» y «Escaneo» muestran el tipo en una sola línea. El icono
+  de carpeta permite elegir el fichero. El visor del CAD de pieza es de consulta y
+  ofrece el enlace a su carpeta de SharePoint.
 - La portada de pieza muestra el STEP completo con las caras compatibles de sus features.
   La leyenda de colores aparece solo al ampliar el CAD. Mientras se carga el modelo,
-  la captura permanece centrada. Los laterales y el visor 3D comparten el gris claro
+  la portada vigente del catálogo permanece centrada también al abrir el CAD desde
+  Archivos. Si aún se está preparando, se muestra el indicador de carga.
+  Los laterales y el visor 3D comparten el gris claro
   de la captura (`#f4f5f7`). Las casillas del visor permiten aislar un feature y
   vuelven a aparecer marcadas al abrirlo. Una cara compartida adopta el color oscuro
   de «Varios features» mientras se ven varias selecciones sobre ella.
@@ -285,12 +293,12 @@ lectura correcta, del que salen las etiquetas del catálogo y los nombres de hoj
 componentes (24/11/2026). Contrato de selección, archivos y guardado en
 [Uso en la ficha de pieza](ficheros-externos.md#uso-en-la-ficha-de-pieza).
 
-«Añadir fichero» usa el botón con Plus, borde y tamaño de «Añadir feature». En edición el
-nombre editable aparece bajo el tipo. En consulta la fila muestra el tipo y el tamaño.
+«Añadir fichero» usa el botón con Plus, borde y tamaño de «Añadir feature». Los tipos
+con nombre editable lo muestran debajo. En consulta la fila muestra el tipo y el tamaño.
 Las páginas de adjuntos reúnen sus acciones a la derecha del título. La carpeta abre el
 original en SharePoint y la carpeta con reloj abre su histórico cuando está disponible.
 Si hay varios directorios de histórico, el icono permite elegir por nombre. El lápiz queda
-el último y abre la edición de la galería o de los archivos de la pieza. Cada icono tiene
+el último en las páginas que permiten editar la galería o los archivos de la pieza. Cada icono tiene
 un nombre accesible y una descripción al pasar el puntero.
 Molde, Moldflow y Pieza real comparten el carrusel de Features en la propia página.
 En consulta, el recuadro vacío muestra el icono de imagen del catálogo y «Sin fotos».
@@ -331,6 +339,11 @@ Plano abre una **página de archivo propia**, igual que los planos de Features:
 Plano de Cotas. La página muestra el nombre del PDF y reutiliza `DrawingSearch` y `PdfViewer`.
 No incrustar el plano en la sección Cotas de la ficha. Atrás recupera la ficha y sus filtros.
 Los enlaces antiguos con `plano=true` redirigen al archivo concreto.
+
+Antes de preparar el plano, el visor ofrece «Localizar cotas». Cuando hay resultados
+guardados, aparece el buscador. Si la lectura rápida se ha completado y un número
+no tiene coincidencias en el ámbito de la consulta, se ofrece «Buscar esta cota en
+el plano completo». En ese caso el OCR completo se inicia al pulsar esa opción.
 
 El buscador ocupa todo el ancho disponible. **Sin textos en pantalla (Eduard, 18/11/2026):**
 el recuadro en el plano basta para ver si se ha encontrado y dónde. Con una sola coincidencia
@@ -417,7 +430,7 @@ que hay que confirmar para la nueva carpeta.
 El registro técnico de lectura identifica hoja y primeras filas rechazadas y distingue
 plantillas vacías de pendientes relevantes. No se muestra en la ficha de pieza.
 
-La estrella de Archivos sigue indicando un único principal por tipo y pieza. No certifica
+La estrella de Archivos permite elegir un principal en «Plano 2D» y «CAD molde». No certifica
 el documento ni representa un principal por componente. Los enlaces de las cotas usan la
 asignación guardada de componente y revisión. Al elegir carpeta, la ficha conserva los
 planos reconocidos. Si hay varias alternativas, la estrella queda vacía al guardar y

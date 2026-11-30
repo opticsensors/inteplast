@@ -289,8 +289,8 @@ function PartPage({
         return
       }
       setDuplicate(undefined)
-      if (path === folder) return
-      setFolder(path)
+      if (proposal.folder_path === folder) return
+      setFolder(proposal.folder_path)
       setFiles(discoveredFiles(proposal))
       setNotices(proposal.notices ?? [])
       if (!part) {

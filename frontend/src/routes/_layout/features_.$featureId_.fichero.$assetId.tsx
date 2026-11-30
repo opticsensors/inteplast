@@ -167,11 +167,12 @@ function AssetDetail() {
           .join(" · ")}
         title={name}
       >
-        {asset.part ? (
-          <EditAttachmentLink partId={asset.part.id} />
-        ) : (
-          sourcePicker
-        )}
+        {asset.kind !== "part" &&
+          (asset.part ? (
+            <EditAttachmentLink partId={asset.part.id} />
+          ) : (
+            sourcePicker
+          ))}
       </AttachmentHeader>
 
       {!file ? (

@@ -117,6 +117,43 @@ def test_a_drawing_without_projects_is_answered_without_rendering(
     }
 
 
+def test_localization_starts_on_click_and_reuses_verified_positions_without_ocr(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    drawing: Any,
+) -> None:
+    headers = superuser_token_headers
+    url = f"{API}/evidence/drawings/{drawing['plan'].id}"
+    for _ in range(2):
+        assert client.get(f"{url}/marks", headers=headers).json() == "not_analyzed"
+        assert client.get(url, headers=headers).json()["state"] == "empty"
+    assert not icp_checks.check_directory(drawing["plan"].id).exists()
+    assert client.post(f"{url}/index", headers=headers).json()["state"] == "ready"
+    assert client.get(f"{url}/marks", headers=headers).json() == "verified_icp"
+    result = client.get(url, headers=headers).json()
+    assert result["state"] == "ready"
+    fast = result["payload"]
+    assert len(fast["balloons"]) == len(grid())
+    assert all(b["method"] == "icp" for b in fast["balloons"])
+    first = fast["balloons"][0]
+    body = {
+        "sha256": fast["signature"]["sha256"],
+        "label": "N170",
+        "candidate_id": first["id"],
+    }
+    review = client.put(f"{url}/review", headers=headers, json=body)
+    assert review.status_code == 200 and review.json()["box"] == first["box"]
+    assert client.get(url, headers=headers).json()["reviews"][0]["label"] == "N170"
+
+    (drawing["folder"] / "plan.icp").unlink()
+    assert client.get(f"{url}/marks", headers=headers).json() == "not_analyzed"
+    changed = client.get(url, headers=headers).json()
+    assert changed["state"] == "empty" and not changed["payload"]
+    assert client.put(f"{url}/review", headers=headers, json=body).status_code == 409
+    assert client.post(f"{url}/index", headers=headers).json()["state"] == "queued"
+    assert client.get(f"{url}/marks", headers=headers).json() == "pending"
+
+
 def test_busy_slots_and_a_slow_check_leave_the_drawing_free(
     client: TestClient,
     superuser_token_headers: dict[str, str],
@@ -128,6 +165,9 @@ def test_busy_slots_and_a_slow_check_leave_the_drawing_free(
     while icp_checks.SLOTS.acquire(blocking=False):
         taken += 1
     try:
+        url = f"{API}/evidence/drawings/{drawing['plan'].id}"
+        assert client.post(f"{url}/index", headers=headers).status_code == 429
+        assert client.get(url, headers=headers).json()["state"] == "empty"
         assert check(client, headers, drawing["plan"]) == {
             "state": "busy",
             "verified": None,
