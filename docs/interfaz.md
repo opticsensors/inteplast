@@ -3,6 +3,8 @@
 Estas reglas se aplican a las nuevas pantallas y a los cambios de las existentes.
 La referencia visual es el catálogo y el editor de Features. Antes de crear una composición
 nueva, comprobar qué componente o patrón de la aplicación ya resuelve esa tarea.
+Antes de proponer el texto de un botón, revisar los botones vecinos y usar una etiqueta
+breve que mantenga su vocabulario y deje claro el destino o la acción.
 
 **Revisión documental: 26/10/2026.** Los patrones descritos se han contrastado con el código;
 las comprobaciones de interfaz que deben ejecutarse se indican al final. Esta revisión no
@@ -171,6 +173,8 @@ Esta ficha concentra composición, interacción y navegación. El contrato de ar
   gira con la hoja.
 - Cabecera en tres filas: título y acciones; Todo/Piezas/Features con subrayado activo;
   buscador y Filtros. Nuevo feature usa borde y precede a Nueva pieza, en verde sólido.
+  Con SharePoint activo, el primer botón lleva el mismo icono de carpeta y texto **SharePoint**
+  que en Admin. Desde el catálogo abre la carpeta general de originales en otra pestaña.
   Los controles principales tienen 44 px de altura y reutilizan el estilo de Features.
 - `/parts` redirige al catálogo filtrado por piezas. `/parts/{id}` conserva los enlaces
   de cotas y plano y ahora muestra portada, identidad, Features, Cotas y Archivos.

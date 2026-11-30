@@ -736,6 +736,13 @@ export const UsersService = {
     is_superuser: state().isSuperuser ?? false,
   }),
 }
+export const OriginalsService = {
+  readOriginals: async () => ({
+    name: "Originales",
+    web_url: state().originalsUrl ?? null,
+  }),
+}
+
 export const LoginService = {
   loginMethods: async () => ({
     password: !state().sharepoint,

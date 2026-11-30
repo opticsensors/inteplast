@@ -1,6 +1,6 @@
-import { useInfiniteQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { Plus, Ruler, Search } from "lucide-react"
+import { FolderOpen, Plus, Ruler, Search } from "lucide-react"
 import { lazy, Suspense, useState } from "react"
 import { CatalogService } from "@/client"
 import { FeatureActions } from "@/components/Features/FeatureActions"
@@ -16,8 +16,10 @@ import { PartCard } from "@/components/Parts/PartCard"
 import PendingFeatures from "@/components/Pending/PendingFeatures"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { originalsFolderQuery } from "@/hooks/originalsFolderQuery"
 import useDebounce from "@/hooks/useDebounce"
 import { fileErrorMessage } from "@/hooks/useFileAccess"
+import { useLoginMethods } from "@/hooks/useLoginMethods"
 import { CatalogDrawings } from "./CatalogDrawings"
 import { FeatureTile, PartTile } from "./CatalogTiles"
 
@@ -30,6 +32,44 @@ import {
   readCatalogView,
   saveCatalogView,
 } from "./CatalogView"
+
+function CatalogSharePointLink() {
+  const { data: methods } = useLoginMethods()
+  const folder = useQuery({
+    ...originalsFolderQuery,
+    enabled: !!methods?.sharepoint,
+  })
+  if (!methods?.sharepoint) return null
+  const url = folder.data?.web_url
+  const label = (
+    <>
+      <FolderOpen /> SharePoint
+    </>
+  )
+  return (
+    <Button
+      asChild={!!url}
+      variant="outline"
+      className="h-11"
+      disabled={!url}
+      title={
+        url
+          ? "Abrir en SharePoint"
+          : folder.isPending
+            ? "Buscando carpeta…"
+            : "Carpeta de SharePoint no disponible"
+      }
+    >
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ) : (
+        label
+      )}
+    </Button>
+  )
+}
 
 export function CatalogPage({ params }: { params: FeatureSearchParams }) {
   const navigate = useNavigate()
@@ -111,6 +151,7 @@ export function CatalogPage({ params }: { params: FeatureSearchParams }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Catálogo</h1>
         <div className="flex flex-wrap gap-2">
+          <CatalogSharePointLink />
           <Button
             variant="outline"
             className="h-11"

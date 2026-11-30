@@ -16,10 +16,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { originalsFolderQuery } from "@/hooks/originalsFolderQuery"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useLoginMethods } from "@/hooks/useLoginMethods"
-
-const queryKey = ["originals-folder"]
 
 function errorMessage(error: Error) {
   const body = error instanceof ApiError ? error.body : null
@@ -42,7 +41,7 @@ function FolderForm({ onSaved }: { onSaved: () => void }) {
     mutationFn: (ticket: string) =>
       OriginalsService.saveOriginals({ requestBody: { ticket } }),
     onSuccess: (folder) => {
-      queryClient.setQueryData(queryKey, folder)
+      queryClient.setQueryData(originalsFolderQuery.queryKey, folder)
       void queryClient.invalidateQueries()
       showSuccessToast("Carpeta de originales guardada")
       onSaved()
@@ -139,8 +138,7 @@ export default function OriginalsFolder() {
   const [open, setOpen] = useState(false)
   const { data: methods } = useLoginMethods()
   const folder = useQuery({
-    queryKey,
-    queryFn: () => OriginalsService.readOriginals(),
+    ...originalsFolderQuery,
     enabled: open && !!methods?.sharepoint,
   })
   if (!methods?.sharepoint) return null

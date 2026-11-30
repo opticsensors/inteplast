@@ -401,6 +401,9 @@ dentro de la web).
 
 ### Cambiar la carpeta desde Admin
 
+En **Catálogo**, cualquier usuario con sesión iniciada puede pulsar **SharePoint** para abrir
+la carpeta general de originales en otra pestaña. SharePoint aplica los permisos de su cuenta.
+
 En **Admin**, el botón **SharePoint** aparece a la izquierda de **Añadir usuario**.
 El diálogo muestra la carpeta actual y permite pegar otro enlace de OneDrive de empresa
 o SharePoint de la organización autorizada. **Comprobar** verifica el acceso a la

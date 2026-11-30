@@ -13,7 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import col, select
 
 from app import sharepoint as sp
-from app.api.deps import SessionDep, get_current_active_superuser
+from app.api.deps import CurrentUser, SessionDep, get_current_active_superuser
 from app.core.config import settings
 from app.core.security import ALGORITHM
 from app.microsoft_models import MicrosoftAccount, SharePointFolder
@@ -169,7 +169,7 @@ def info(folder: SharePointFolder) -> FolderInfo:
 
 
 @router.get("")
-def read_originals(session: SessionDep, admin: Admin) -> FolderInfo:
+def read_originals(session: SessionDep, current_user: CurrentUser) -> FolderInfo:
     active = sp.configured_folder(session)
     if active:
         return info(active)
@@ -178,7 +178,7 @@ def read_originals(session: SessionDep, admin: Admin) -> FolderInfo:
         web_url=None,
         per_user=not bool(settings.SHAREPOINT_DRIVE_ID),
     )
-    if sp.enabled() and session.get(MicrosoftAccount, admin.id) is not None:
+    if sp.enabled() and session.get(MicrosoftAccount, current_user.id) is not None:
         try:
             metadata = sp.item("", directory=True).remote
             current.web_url = metadata.get("webUrl")

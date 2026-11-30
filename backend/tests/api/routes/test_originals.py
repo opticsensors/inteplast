@@ -175,6 +175,10 @@ def test_change_originals(
     assert client.put(API, headers=headers, json=first).status_code == 200
     assert client.put(API, headers=headers, json=competing).status_code == 409
     assert client.get(API, headers=headers).json()["name"] == "root-A"
+    assert client.get(API).status_code == 401
+    assert client.get(API, headers=normal_user_token_headers).json()["web_url"] == (
+        "https://org.sharepoint.com/root-A"
+    )
     assert client.put(API, headers=headers, json=first).status_code == 200
     next_check = client.post(API + "/check", headers=headers, json=link).json()
     assert (
@@ -182,6 +186,9 @@ def test_change_originals(
             API, headers=headers, json={"ticket": next_check["ticket"]}
         ).status_code
         == 200
+    )
+    assert client.get(API, headers=normal_user_token_headers).json()["web_url"] == (
+        "https://org.sharepoint.com/root-B"
     )
     with sharepoint.acting_as(uid):
         assert sharepoint.item_url("x/a.pdf").endswith("/items/root-B:/x/a.pdf:")

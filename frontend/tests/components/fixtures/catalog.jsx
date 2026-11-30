@@ -29,6 +29,8 @@ localStorage.setItem(
   `x.${btoa(JSON.stringify({ exp: Date.now() / 1000 + 3600 }))}.x`,
 )
 window.review = {
+  sharepoint: Boolean(window.catalogOriginalsUrl),
+  originalsUrl: window.catalogOriginalsUrl,
   feature: {
     id: "feature-one",
     name: "Bolt Eye",

@@ -1,8 +1,8 @@
 # Próximos pasos
 
-## Pendiente en la web · Acceso general a SharePoint
+## Implementado en la web · Acceso general a SharePoint
 
-Añadir **Abrir carpeta de SharePoint** debajo de **Catálogo** en el menú lateral para cualquier usuario con sesión iniciada. El enlace abrirá en otra pestaña la carpeta general de originales configurada en **Admin → SharePoint**. Si un administrador cambia la carpeta, el enlace apuntará al nuevo destino. SharePoint aplicará los permisos de cada usuario.
+**SharePoint** aparece en la cabecera de **Catálogo**, a la izquierda de **Nuevo feature**, con el mismo icono de carpeta y texto que en Admin. Abre en otra pestaña la carpeta general de originales para cualquier usuario con sesión iniciada. La selección de la carpeta se gestiona desde **Admin → SharePoint**.
 
 ## Siguiente paso con INTEPLAST · Contenido de los ficheros · 30/11/2026
 

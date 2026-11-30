@@ -47,7 +47,7 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-async function mount(t, initialPath = "/") {
+async function mount(t, initialPath = "/", originalsUrl = null) {
   const page = await browser.newPage()
   page.on("pageerror", (error) => console.error(error.message))
   page.setDefaultTimeout(5000)
@@ -61,9 +61,13 @@ async function mount(t, initialPath = "/") {
       : route.abort(),
   )
   await page.goto("http://component.invalid/")
-  await page.evaluate((value) => {
-    window.catalogInitialPath = value
-  }, initialPath)
+  await page.evaluate(
+    ({ initialPath, originalsUrl }) => {
+      window.catalogInitialPath = initialPath
+      window.catalogOriginalsUrl = originalsUrl
+    },
+    { initialPath, originalsUrl },
+  )
   await page.addScriptTag({ content: bundle })
   await page.getByRole("heading", { name: "Catálogo", exact: true }).waitFor()
   await page
@@ -75,6 +79,26 @@ async function mount(t, initialPath = "/") {
 
 const readHeading = (page, name = "Bolt Eye") =>
   page.getByRole("heading", { name, exact: true }).waitFor()
+
+test("SharePoint opens the originals folder from the catalogue for an ordinary user", async (t) => {
+  const url = "https://org.sharepoint.com/sites/project/Originales"
+  const page = await mount(t, "/", url)
+  const link = page.getByRole("link", { name: "SharePoint", exact: true })
+  await expect(link).toHaveAttribute("href", url)
+  await expect(link).toHaveAttribute("target", "_blank")
+  await expect(link.locator("svg")).toHaveCount(1)
+  assert.equal(
+    await link.evaluate((el) => el.nextElementSibling.textContent.trim()),
+    "Nuevo feature",
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(link.getByText("SharePoint")).toBeVisible()
+  await page.context().route(url, (route) => route.fulfill({ body: "Originales" }))
+  const [tab] = await Promise.all([page.waitForEvent("popup"), link.click()])
+  await expect(tab).toHaveURL(url)
+  await expect(page.getByRole("heading", { name: "Catálogo", exact: true })).toBeVisible()
+  await tab.close()
+})
 
 test("feature pieces contain their own cotas and leave documents on the piece page", async (t) => {
   const page = await mount(t)
