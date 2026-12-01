@@ -69,7 +69,8 @@ export function CorrectionDetails({
     ...intervalValues(interval, evaluation, cavity),
   }))
   const hasPrediction = values.some(
-    (item) => item.comparison?.prediction != null,
+    ({ cavity, comparison }) =>
+      visible.includes(cavity) && comparison?.prediction != null,
   )
   const differentBaseline = values.some(
     ({ cavity, before, comparison }) =>
@@ -133,14 +134,10 @@ export function CorrectionDetails({
         visible={visible}
         onVisible={onVisible}
       />
-      {hasPrediction ? (
+      {hasPrediction && (
         <p className="text-center text-xs text-muted-foreground">
           Línea continua y punto lleno: medición. Línea discontinua y punto
           vacío: predicción.
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Sin previsión documentada para esta evaluación.
         </p>
       )}
       {differentBaseline && (

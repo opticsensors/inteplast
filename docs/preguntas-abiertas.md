@@ -17,7 +17,7 @@
 
 ## Primera pregunta para la próxima conversación sobre retoques · 27/11/2026
 
-**Cuando rellenáis el intern después de medir, ¿sabéis qué plan de retoques o qué acción concreta estáis comprobando?** Si Metrología dispone de esa información, proponemos que escriba «Verifica plan 10» o «Verifica acción 10.1» en `HISTORY`, columna F (`Remarks`). Si solo la conoce quien gestiona el plan, ¿puede esa persona identificar en el PowerPoint el intern que lo comprobó? [Planes y ejemplos en A20](#a20-planes-correccion) · [Propuesta para la carpeta](estructura-de-carpetas-por-pieza.md#retoques-del-molde)
+**¿Quién comunica a Metrología el plan o la acción comprobada si ese dato lo tiene quien gestiona el plan?** Eduard fijó el 01/12/2026 el registro de la copia reestructurada en `HISTORY`, columna F (`Remarks`), del intern que comprueba el retoque. [Planes y ejemplos en A20](#a20-planes-correccion) · [Acuerdo para la carpeta](estructura-de-carpetas-por-pieza.md#retoques-del-molde)
 
 <a id="formato-plano-vigente"></a>
 
@@ -94,6 +94,7 @@ sus plantillas o un índice sencillo, sin exigir rehacer los documentos antiguos
   carpeta 1 o marcados. Casos que lo motivan en [A29](#a29-archivo-principal).
   Para la copia de trabajo, el acuerdo del 26/11 precisa que el adjunto de plano abre el único PDF del primer nivel.
   Los planos de las subcarpetas quedan para consulta en SharePoint. En Molde, un único STEP de conjunto en la raíz es una recomendación de orden. [Estructura acordada](estructura-de-carpetas-por-pieza.md#decisiones-de-eduard)
+  El 01/12/2026 Eduard cerró la regla de Pieza real STL. Una pieza simple lleva un STL. Para una pieza compuesta, todos los STL se guardan en la misma carpeta y cada archivo identifica su componente en el nombre.
 - **Validación:** elegir un responsable y un ejemplo de cada formato para
   contrastar el resultado de la app. Las lagunas quedan visibles; no se rellenan
   por analogía con otras piezas.
@@ -602,7 +603,7 @@ las cabeceras de los informes citan `6494730`: la respuesta debe decir también 
 <a id="a20-planes-correccion"></a>
 ### A20 · Planes de corrección: cuáles faltan y cuál se ejecutó
 
-**Primera pregunta de A20.** ¿Sabe Metrología, cuando rellena el intern, qué plan o acción comprueba? La respuesta decide dónde registrar una sola vez qué muestreo verificó el retoque. La opción preferida es `HISTORY` del intern. Si se usa esa opción, repetir el dato en el PowerPoint es voluntario. [Propuesta y organización de los PowerPoint por plan](estructura-de-carpetas-por-pieza.md#retoques-del-molde)
+**Acuerdo de la copia y consulta a INTEPLAST.** El lugar de registro es `HISTORY` del intern. ¿Quién aporta la referencia del plan, acción, revisión o cavidad cuando Metrología desconoce ese detalle? Siguen por confirmar los vínculos históricos sin respaldo suficiente. [Acuerdo y organización de los PowerPoint por plan](estructura-de-carpetas-por-pieza.md#retoques-del-molde)
 
 **Qué no nos cuadra.**
 
@@ -889,8 +890,7 @@ El 3205 sí trae un conjunto reconocible, `RP-3083_Mold_Rev0.stp`, junto a elect
 
 1. **Para entregas futuras que incluyan el STEP del molde completo, ¿os resulta práctico dejarlo en la raíz y guardar el despiece en subcarpetas?** Es una recomendación de orden. La página de Molde enlazará con la carpeta completa de SharePoint.
 2. **3168: ¿qué son `ECO` y `ESY`?**
-3. **3288: ¿el molde `Aufbau_Top` es el completo o una mitad? ¿Qué es el escaneo `Nou` y
-   cuál queréis ver de la pieza?**
+3. **3288: ¿el molde `Aufbau_Top` es el completo o una mitad? ¿Qué se escaneó en `3288-00 Nou.stl`?**
 4. **3309: ¿el escaneo `3218-00 316919 C1.stl` es del 3309 con otro nombre?**
 5. **3226: ¿hay CAD del molde y método de medición?**
 6. **Para las demás carpetas, ¿os va bien la convención de entrega propuesta arriba?**

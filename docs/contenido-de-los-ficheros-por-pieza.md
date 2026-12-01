@@ -1,6 +1,6 @@
 # Contenido de los ficheros por pieza
 
-**Documento de trabajo para la reunión con INTEPLAST · 30/11/2026.** El objetivo es que la aplicación pueda localizar una cota en el plano, leer su medición en el Excel y relacionarla con un retoque cuando haya constancia de esa relación. La copia `Exemples reestructurados` ya está preparada y Eduard tiene pendiente revisarla a fondo. [Plan de carpetas](estructura-de-carpetas-por-pieza.md)
+**Documento de trabajo para la copia reestructurada y la reunión con INTEPLAST. Actualizado el 01/12/2026.** El objetivo es que la aplicación pueda localizar una cota en el plano, leer su medición en el Excel y relacionarla con un retoque cuando haya constancia de esa relación. [Plan de carpetas](estructura-de-carpetas-por-pieza.md)
 
 ## 1. Planos PDF
 
@@ -14,11 +14,23 @@
 
 ## 2. Excel de metrología
 
-**Pendiente de acordar con Metrología.** Revisar un informe interno cumplimentado junto con el plano de la misma revisión y anotar dónde se lee cada dato.
+**Retoques, decisión de Eduard del 01/12/2026.** El Excel del muestreo que comprueba el retoque registra el plan o la acción en su propio bloque de `HISTORY`, columna F (`Remarks`). El PowerPoint describe la intervención. [Regla y libros a los que falta la hoja](estructura-de-carpetas-por-pieza.md#retoques-del-molde)
 
-1. **Identificar el informe.** ¿En qué hoja y cabecera figuran la pieza, la variante o componente cuando corresponda, el número y la revisión del plano y el muestreo (`intern`)?
-2. **Leer una medición.** Seguir una cota desde el número del plano hasta su fila en el Excel. Identificar nominal, tolerancias, unidad, cavidad, muestra y valor medido. Aclarar cómo se reconoce una medición nueva cuando el libro contiene también valores copiados, cálculos o previsiones.
-3. **Vincular el muestreo al retoque.** ¿Sabe Metrología qué plan o acción comprueba al rellenar el informe? Si lo sabe, la propuesta es anotarlo una vez en `HISTORY`, columna `Remarks`, por ejemplo «Verifica plan 10» o «Verifica acción 10.1». [Pregunta sobre la trazabilidad del retoque](preguntas-abiertas.md#a20-planes-correccion)
+### Cambios propuestos para extraer las cotas
+
+**Revisión del 01/12/2026.** La gráfica usa una línea por cavidad para la cota, revisión y evaluación elegidas. Cada valor conserva su muestreo y su celda. La media entre cavidades y una columna obligatoria de unidades quedan fuera de la propuesta. El lector ya aplica mm a dimensiones lineales y admite unidades declaradas y tipos de evaluación como ángulo y rugosidad. [Gráfica](../frontend/src/components/Parts/Measurements.tsx) · [Lector](../backend/app/ingestion/measurement_tables.py)
+
+**Alcance comprobado.** En las 21 piezas de `Exemples reestructurados` hay 372 libros en las carpetas de informes internos (incluidas las tres piezas con los informes directamente en Metrología). Se revisaron las primeras 40 filas de sus 2.334 hojas con contenido. Ninguna tenía una celda con el texto independiente `MEDICIONES`. De las 1.346 hojas con cabecera `Nominal` o `Target`, solo 70 tenían un rótulo de unidad en la misma fila o en una contigua (3167 y 3195). El recuento incluye hojas auxiliares. La carga de referencia obtuvo alguna medición utilizable en 19 de las 21 piezas. [Lectura de las 21 piezas](lectura-local-piezas-2026-11-30.md)
+
+| Caso comprobado en el Excel | Resultado y acción propuesta |
+|---|---|
+| 3051, `intern.06`, `DR(100%)!H22:K22` | El lector extrae N40, diámetro, y cuatro valores con su cavidad. Este caso sirve de control al cambiar la heurística. |
+| 3214, `int.13`, `FAI-2!A12:K15` | El Excel ya identifica `Nr`, nominal, tolerancias y CAV.9 a CAV.12. La app clasifica las tres hojas FAI como tablas dimensionales pendientes. Añadir `MEDICIONES` en A11 en memoria produjo exactamente el mismo resultado (cero registros). Mejorar la detección de tablas a partir de sus cabeceras, conservando el ensayo y el origen. Para N44 las cuatro cifras de `FAI!H47:K47`, `FAI_EC!H47:K47` y `FAI-2!H15:K15` coinciden. Determinar qué bloques corresponden a ensayos distintos antes de incorporarlos. |
+| 3174, `intern.25`, `DR_100%`, N801 | La fila 12 ya rotula `SET 3`, `SET 4` y `SET 6`. El lector actual extrae `M215` como medida y deja `U215` y `AC215` sin confirmar por falta de contexto reconocido. Una prueba local que leyó el SET del grupo distinguió las tres lecturas de CAV.5 con sus cifras y celdas originales. Pendiente de incorporar y probar como regla general del lector. |
+| 3226, `intern.01`, `DR!A13:I14` | D14 contiene 21,4 e I14 contiene 21,15. Faltan la cota del plano en A14 y el significado de la columna I. Aquí sí hace falta que Metrología identifique la cota y la cavidad, o indique si esta última no aplica. |
+| 3288, `intern.01`, `DR(base)!H13:AA13` | La base rotula las columnas del 1 al 20. La tapa sí usa `Cav.1` a `Cav.20`. Las hojas ya identifican el componente. Si se desconoce qué numeran las columnas de la base, aclarar en esa cabecera si numeran cavidades o muestras. Conservar cada medición con su componente. |
+
+**Criterio para modificar un Excel.** Cuando el dato ya está escrito, aprovechar su cabecera o etiqueta y comprobar el resultado frente a la celda original. Pedir una aclaración puntual en el informe cuando falte la identidad de la cota, cavidad, ensayo u origen. Un número repetido en hojas distintas, por sí solo, deja abierta la procedencia. [Casos por pieza](estructura-de-carpetas-por-pieza.md#revisión-de-los-excel-de-cada-pieza) · [Valores que comparten cota, muestreo y cavidad](../conocimiento/valores-por-punto.md)
 
 ## 3. PowerPoint de correcciones
 
@@ -26,7 +38,7 @@
 
 1. **Identificar la acción.** ¿Dónde figuran el plan, el número de acción, la pieza o componente y las cotas afectadas? Confirmar qué información se escribe como texto y cuál queda solo en una imagen o flecha.
 2. **Interpretar el cambio.** ¿Cómo se expresan el ajuste, su dirección y su unidad? Si importa para ejecutarlo, aclarar si la magnitud es total o por lado. Acordar cómo distinguir una propuesta, un retoque ejecutado y un resultado medido.
-3. **Identificar la comprobación.** Si solo quien gestiona el PowerPoint conoce el `intern` que verificó la acción, proponer que lo anote allí. Si el vínculo ya queda registrado en `HISTORY`, repetirlo en el PowerPoint es opcional. [Ejemplos de retoques y muestreos](../conocimiento/retoques-por-muestreo.md)
+3. **Identificar la comprobación.** El registro acordado está en `HISTORY` del Excel. Una mención del `intern` en la diapositiva es opcional y puede servir de evidencia para completar el histórico. [Ejemplos de retoques y muestreos](../conocimiento/retoques-por-muestreo.md)
 
 ## Cómo comprobar lo acordado
 

@@ -6,9 +6,11 @@
 
 ## Siguiente paso con INTEPLAST · Contenido de los ficheros · 30/11/2026
 
-La copia `Exemples reestructurados` ya está preparada. Eduard tiene pendiente su revisión en detalle. El siguiente paso es acordar con INTEPLAST cómo documentar las **mediciones en los Excel**, las **acciones en los PowerPoint de correcciones** y las **cotas y revisiones en los planos** para que la aplicación pueda relacionar y extraer esos datos de forma fiable.
+La estructura de `Exemples reestructurados` ya está preparada. El 01/12/2026 Eduard fijó el registro de los retoques en `HISTORY` del Excel que los comprueba. La prioridad de cotas es aprovechar las cabeceras existentes y aclarar los datos que realmente faltan. En la 3214 hay que reconocer las tablas FAI y distinguir sus ensayos. En la 3174 ya constan los SET. En la 3226 faltan la identificación de cota y la de la columna de valores. [Casos contrastados y alcance de las 21 piezas](contenido-de-los-ficheros-por-pieza.md#cambios-propuestos-para-extraer-las-cotas).
 
 Para los planos se propondrá una hoja siempre que sea legible. Se admiten varias hojas complementarias de la misma revisión y la aplicación las lee todas. Las versiones anteriores y las correcciones sustituidas van al histórico en archivos separados. Las preguntas, los ejemplos y la comprobación prevista se recogen en el [plan de contenido de los ficheros por pieza](contenido-de-los-ficheros-por-pieza.md).
+
+**Pendiente de interfaz, después de normalizar las mediciones.** Revisar la acción actual de carpeta y componentes para extraer automáticamente cotas y adjuntos. Añadir una acción para leer los datos de pieza de la plantilla Excel que ha recibido Eduard (título, nombre, material y los demás campos que se concreten). El libro podrá estar en la carpeta de la pieza o el usuario podrá seleccionarlo o arrastrarlo. Pendientes la revisión de la plantilla y la correspondencia exacta de sus campos, incluido qué recoge como calidades o cavidades. La implementación queda para una fase posterior.
 
 > 🗓️ **20/11/2026: reunión con INTEPLAST.** Puntos a comentar en
 > [reunion-inteplast-2026-11-20.md](reunion-inteplast-2026-11-20.md).
@@ -53,7 +55,9 @@ La primera revisión visual se hará con 3205 y 3167. Plan completo en
 
 ## Revisión de las carpetas de pieza · 27/11/2026
 
-Quedan definidas **2D y 3D pieza, Moldflow, Molde y Metrología**. Para **Retoques molde**, Eduard ha aprobado proponer un PowerPoint vigente por plan, con las versiones anteriores en `Old/` u otra carpeta de histórico. **Primera pregunta para INTEPLAST:** cuando Metrología rellena el intern, ¿sabe qué retoque está comprobando? Si lo sabe, anotará el plan, la acción o el nombre del PowerPoint en `HISTORY`, columna `Remarks`. Repetirlo en el PowerPoint es opcional. Si solo lo sabe quien gestiona el plan, se propondrá registrar allí el intern de comprobación. Eduard deja **Método de medición** fuera de la web. Queda recogida la [pregunta para INTEPLAST](preguntas-abiertas.md#consulta-metodo-medicion). La última carpeta por concretar es **Pieza real STL**. A 30/11/2026 la copia está preparada y queda pendiente la revisión en detalle de Eduard. [Plan de carpetas](estructura-de-carpetas-por-pieza.md#retoques-del-molde) · [Pregunta para INTEPLAST](preguntas-abiertas.md#a20-planes-correccion)
+Quedan definidas **2D y 3D pieza, Moldflow, Molde y Metrología**. En **Retoques molde** se conserva un PowerPoint vigente por plan y las versiones anteriores en su histórico. El vínculo al retoque se registra en `HISTORY` del Excel, según el [acuerdo del 01/12/2026](estructura-de-carpetas-por-pieza.md#retoques-del-molde). Eduard deja **Método de medición** fuera de la web. Queda recogida la [pregunta para INTEPLAST](preguntas-abiertas.md#consulta-metodo-medicion).
+
+**Pieza real STL quedó resuelta el 01/12/2026.** Una pieza simple lleva un STL. Si tiene varios componentes, cada uno lleva su STL con el nombre del componente, todos en la misma carpeta. La copia está preparada para la revisión de Eduard. [Plan de carpetas](estructura-de-carpetas-por-pieza.md#estado-de-las-siete-carpetas-al-26112026)
 
 ## 🔴 Reorganizar Metrología de las 21 piezas (prueba de concepto, 24/11/2026)
 
@@ -107,7 +111,7 @@ Acuerdos de la reunión del viernes 20 recogidos para el lunes 23. El piloto sig
 | Pieza sin feature | Probar un borde ámbar y el aviso «Sin feature asociado» en la tarjeta del catálogo. La pieza se debe poder guardar así. Comprobar que el aviso desaparece al vincular el primer feature. |
 | Carpeta del molde | El botón abre los ficheros del molde en SharePoint. Probar en el servidor con otra cuenta que tenga acceso, incluida una pieza con despiece y sin ensamblaje vinculado. |
 | Carpeta de fotos | Acordar dónde se guardan las fotos y cómo se identifica la carpeta de cada pieza. Añadir un adjunto de tipo carpeta y comprobar que permite abrir todas sus fotos. |
-| Material y cavidades | Pedir a INTEPLAST la plantilla Excel de datos de pieza y un ejemplo rellenado. Identificar los campos, leer automáticamente el material y el número de cavidades y mostrarlos junto a Cliente y Familia. Acordar si interesan otros campos. |
+| Material y cavidades | Eduard ya dispone de la plantilla Excel de datos de pieza. Pendiente revisar sus campos y preparar la acción de importación descrita arriba. |
 | Varios features sobre un CAD | Decidido el 25/11/2026 y es el siguiente paso: [plan de colores por feature](plan-colores-por-feature-2026-11-25.md). |
 | Piloto en el servidor de Eurecat | Ángel concedió `Files.Read.All` el 25/11 y se verificó en el token de Eduard. Pablo ya abre modelos 3D en la web. En sus capturas, 7 de 10 tarjetas carecían de miniatura. Tras desplegar `7fe7ca0`, Pablo confirmó que ya ve bien las miniaturas. |
 | Error 503 al descargar planos de SharePoint | **Resuelto en producción el 30/11/2026.** El backend validó el certificado de SharePoint y Eduard confirmó que el plano se ve correctamente desde la ficha 3214. [Comprobaciones](despliegue-servidor.md#error-503-al-descargar-planos-de-sharepoint). |

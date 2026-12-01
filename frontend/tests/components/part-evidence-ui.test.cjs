@@ -1178,7 +1178,7 @@ test("search and corrections never substitute another cota or a local point for 
   await choose(page, "Elemento", "P01")
   await expect(
     page.getByText("Sin previsión documentada para esta evaluación."),
-  ).toBeVisible()
+  ).toHaveCount(0)
   assert.equal(
     await page
       .getByRole("button", { name: /Consultar .*Previsión XLS/ })
@@ -1388,7 +1388,7 @@ test("N170 describes the first proposal and keeps later intervals without invent
   ).toBeVisible()
   await expect(
     detail.getByText("Sin previsión documentada para esta evaluación."),
-  ).toBeVisible()
+  ).toHaveCount(0)
   await correctionValue(page, "intern.05", "Cambio medido", "+0,001")
   await page
     .getByRole("button", { name: "Tramo intern.05 a intern.08" })
@@ -1455,7 +1455,7 @@ test("both documented plans of a cota are accessible without assigning unvalidat
   ).toBeVisible()
   await expect(
     detail.getByText("Sin previsión documentada para esta evaluación."),
-  ).toBeVisible()
+  ).toHaveCount(0)
   await correctionValue(page, "intern.03", "Cambio medido", "−0,089")
 })
 

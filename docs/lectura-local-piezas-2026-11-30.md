@@ -16,6 +16,8 @@ Se comparó la lectura automática de `Exemples` con el código de `80b7e62` y e
 
 **Planos.** En esta primera lectura automática había nueve piezas con un único PDF en la raíz de Diseño. Las otras doce quedaron sin plano adjunto. Posteriormente se preparó la demo de 21 piezas con una selección manual para esas doce. [Planos elegidos y motivos por pieza](planos-demo-inteplast.md)
 
+**Comprobación de la 3214 (01/12/2026).** La carpeta `4- Metrologia/Interns/` contiene los Excel del 01 al 14. La gráfica muestra los muestreos con registros de la cota en la revisión elegida. En la revisión G, N10 figura del 01 al 04 y N44 del 03 al 09. En la revisión A, N44 figura en 10, 11, 12 y 14. El lector deja pendientes las tablas `FAI`, `FAI_EC` y `FAI-2` de `3214-00_int.13.xls` y ese libro no aporta mediciones a la ficha.
+
 ## Catálogo de features que acompaña a la prueba
 
 La primera carga local omitió los features. Se recuperaron del PostgreSQL original de Docker los 8 features, sus 25 asociaciones con las 21 piezas, 25 notas, 66 adjuntos y 134 vínculos con cotas. Se conservaron el orden, los colores y las 24 portadas guardadas por feature y pieza. La comprobación comparó las asociaciones por código de pieza y el contenido de los 20 CAD de las portadas con sus archivos en SharePoint. Anclajes ya tenía cero piezas asociadas en el original.

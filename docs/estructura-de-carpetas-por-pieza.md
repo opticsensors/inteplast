@@ -1,33 +1,35 @@
 # Preparación de las carpetas de pieza para INTEPLAST
 
-**Documento de trabajo · actualizado el 27/11/2026.** El plan abarca las carpetas de los features y de las 21 piezas de `Exemples`. El inventario recoge los archivos localizados. El responsable de la pieza confirma la aprobación de los documentos dudosos.
+**Documento de trabajo · actualizado el 01/12/2026.** El plan abarca las carpetas de los features y de las 21 piezas de `Exemples`. El inventario recoge los archivos localizados. El responsable de la pieza confirma la aprobación de los documentos dudosos.
 
 1. **Primero, la estructura de carpetas.** Acordar con Eduard las reglas de ubicación y documentar los movimientos por pieza. La prueba posterior se hará en una carpeta hermana de `Exemples`. El nombre propuesto es `Exemples reestructurados`. En esta fase los Excel se conservan tal como se recibieron. Su ubicación distingue informes de muestreo, copias de cliente y soportes.
 2. **Después, el contenido de los Excel.** Revisar por separado qué convenciones necesitan las hojas, cabeceras e identificadores para poder leer las mediciones de forma consistente. El inventario y los casos del método 3 servirán de punto de partida. [Próximos pasos de Metrología](proximos-pasos.md#-reorganizar-metrología-de-las-21-piezas-prueba-de-concepto-24112026)
 
 <a id="estado-de-las-siete-carpetas-al-26112026"></a>
 
-## Estado de las siete carpetas al 27/11/2026
+## Estado de las siete carpetas al 01/12/2026
 
 **Definidas con Eduard:** `1- 2D y 3D pieza/`, `2- Moldflow/`, `3- Molde/` y `4- Metrologia/`. Sus reglas de estructura quedan acordadas para preparar la futura copia de `Exemples`.
 
 | Carpeta | Estado |
 |---|---|
-| `5- Retoques molde/` | Propuesta acordada con Eduard. Un PowerPoint vigente por plan y una referencia al retoque en el intern que lo comprueba. Pendiente de contrastar con Metrología de INTEPLAST. |
+| `5- Retoques molde/` | Un PowerPoint vigente por plan. El intern que comprueba el retoque registra la referencia en `HISTORY`, columna `Remarks`. Decisión de Eduard para la copia reestructurada del 01/12/2026. |
 | `6- Método de medición/` | Fuera del alcance actual de la web por decisión de Eduard. Queda abierta la [pregunta para INTEPLAST](preguntas-abiertas.md#consulta-metodo-medicion). |
-| `7- Pieza real STL/` | Última carpeta por concretar. De las 21 piezas, 18 traen un STL en esta carpeta, la 3288 trae dos y la carpeta está ausente en la 2820 y la 3197. En la 3309, el único STL lleva el código 3218 en el nombre. [Dudas de identificación en A29](preguntas-abiertas.md#a29-archivo-principal) |
+| `7- Pieza real STL/` | Regla cerrada con Eduard el 01/12/2026. Para una pieza simple, un STL en la carpeta. Si la pieza tiene varios componentes, un STL por componente en esa misma carpeta, con el nombre del componente en cada archivo. De las 21 piezas, 18 traen un STL, la 3288 trae dos y la carpeta está ausente en la 2820 y la 3197. [Archivos pendientes de identificar en 3288 y 3309](preguntas-abiertas.md#a29-archivo-principal) |
 
 ### Retoques del molde
 
-**Qué proponemos a INTEPLAST.** Cuando un muestreo compruebe un retoque, Metrología anotará qué retoque verifica en el Excel de ese intern, en la columna **`Remarks` (F)** de `HISTORY`, bajo el encabezado del informe actual. Si el muestreo comprueba la ronda, basta una línea como **«Verifica plan 10»**. Si comprueba una acción concreta, **«Verifica acción 10.1»**. El número de plan debe permitir localizar su PowerPoint en `Retoques molde`. Si hay duda sobre el plan o la versión que se comprobó, se puede escribir el nombre exacto del PowerPoint. El Excel ya identifica el intern.
+**Acuerdo para la copia reestructurada, 01/12/2026.** El Excel del intern que comprueba un retoque lo registra en la columna **`Remarks` (F)** de `HISTORY`, bajo el encabezado de ese informe. Si se comprobó la ronda, basta «Verifica plan 10». Si se comprobó una acción concreta, «Verifica acción 10.1». Añadir revisión o cavidad cuando limiten el alcance. La referencia identifica el PowerPoint del plan. Para documentos históricos solo se trasladan vínculos demostrables, conservando el texto previo de la celda.
 
-**Disponibilidad de la plantilla.** En 353 de los 355 muestreos se encontró al menos una copia con `HISTORY` y la cabecera `Remarks` en F6. En los otros dos, los interns 14 y 16 de la pieza 3195, los Excel disponibles carecen de esa hoja. Conviene confirmar con Metrología qué plantilla usará para esos casos en adelante. [Recuento y ejemplo de anotación](../conocimiento/retoques-por-muestreo.md#disponibilidad-de-history-y-remarks)
+**Libros a los que añadir la hoja.** El 01/12/2026 se revisaron las pestañas de los 366 libros con número de intern en el nombre situados en la ubicación de informes internos de `Exemples reestructurados`. De ellos, 362 tienen `HISTORY`. Los cuatro que carecen de ella están en `Clips en pieza B/3195/4- Metrologia/Interns/`: `3195-00_Int_01.xlsm`, `3195-00_Int_02.xlsm`, `3195-00_int_14.xls` y `3195-00_int_16.xls`. Los interns 01 y 02 tienen además un libro `.xls` con histórico. El recuento anterior de la entrega completa agrupaba las copias por muestreo y encontraba 353 de 355 con al menos un histórico. [Recuento original](../conocimiento/retoques-por-muestreo.md#disponibilidad-de-history-y-remarks)
+
+Al preparar estos cuatro libros, reproducir el formato de la hoja de la pieza, con `Remarks` en F6 y el bloque identificado por el intern correspondiente. Trasladar solo las observaciones respaldadas por la fuente de ese informe. En el 16, `Hoja1!A2` documenta el plan 5, revisión 0, solo para la cavidad 1. Para el 14 el inventario deja el vínculo abierto. [Evidencia de la 3195](../conocimiento/retoques-por-muestreo.md#3195--del-retoque-de-una-cavidad-al-de-todas)
 
 El PowerPoint conserva la descripción del retoque con el detalle disponible, por ejemplo un pulido o un ajuste de una cavidad. Una referencia al plan acredita qué ronda se comprobó. Para atribuir la ejecución de una acción concreta se necesita una anotación que la identifique.
 
 **Cómo guardar los ficheros.** En `5- Retoques molde/`, cada plan tendrá una carpeta con **un PowerPoint vigente** que identifique el plan en el nombre. Las versiones anteriores del mismo PowerPoint se conservan con su nombre en una subcarpeta de histórico, por ejemplo `Old/` u `Obsoleto/`, para que un intern antiguo siga remitiendo a la versión que comprobó. Un PowerPoint de resultados tiene otra función y puede acompañar al plan. El Excel auxiliar que a veces se guarda junto al PowerPoint queda descartado como registro del vínculo. Puede conservarse como soporte de cálculos o de las medidas que dieron origen al plan.
 
-**Pregunta prioritaria.** Cuando Metrología rellena el intern, ¿sabe qué plan o acción está comprobando? Si dispone del dato, el registro se hace una sola vez en `HISTORY`. **Anotar también el intern en el PowerPoint es opcional.** Si ese dato solo lo conoce quien gestiona el plan, se propondrá que esa persona anote en el PowerPoint qué intern comprobó la ronda o la acción. La elección del registro queda pendiente de la respuesta de INTEPLAST. [Pregunta para la reunión](preguntas-abiertas.md#a20-planes-correccion) · [Evidencia por pieza e intern](../conocimiento/retoques-por-muestreo.md)
+**Responsabilidad.** Queda por acordar quién facilita a Metrología la referencia cuando solo la conoce quien gestiona el plan. El intern puede figurar también en el PowerPoint. [Pregunta para la reunión](preguntas-abiertas.md#a20-planes-correccion) · [Evidencia por pieza e intern](../conocimiento/retoques-por-muestreo.md)
 
 ## Decisiones de Eduard
 
@@ -88,7 +90,8 @@ Cada carpeta de primer nivel identifica **un feature** y contiene directamente l
 | Histórico de planos y CAD de producto | Los planos guardados bajo una subcarpeta de Diseño quedan para consulta en SharePoint. La subcarpeta admite cualquier nombre y organización interna. | Los STEP anteriores pueden compartir carpeta con los planos antiguos o tener su propio histórico. |
 | Metrología | Una sola ubicación de referencia por pieza. Si existe `Metrologia/Interns/`, reúne los informes internos de todas las variantes y muestreos. Si falta, los informes se guardan directamente en la raíz de Metrología. | Se conservan las carpetas de cliente y de soporte. Sus Excel quedan fuera de los informes internos. Los CSV opcionales pueden seguir en el soporte de su muestreo. [Regla y ejemplos](#método-3-organizar-la-metrología-solo-con-excel) |
 | Retoques | Un PowerPoint vigente por plan. Las versiones anteriores quedan en el histórico de ese plan. | El nombre de la subcarpeta de histórico es libre. Los documentos de resultados y soporte pueden acompañar al plan. |
-| Molde, Moldflow, Método y STL | Conservar los archivos en la carpeta de su función. Los documentos auxiliares de un método conservan su contexto. | Se admite la organización interna de cada entrega, incluidos lados del molde y electrodos. |
+| Pieza real STL | Un STL directamente en la carpeta de la pieza real. | Para piezas compuestas, un STL por componente en esa misma carpeta, con el componente en el nombre. |
+| Molde, Moldflow y Método | Conservar los archivos en la carpeta de su función. Los documentos auxiliares de un método conservan su contexto. | Se admite la organización interna de cada entrega, incluidos lados del molde y electrodos. |
 
 **Carpetas opcionales vacías o ausentes.** La copia conserva los directorios que existen en el original, incluidos los vacíos. Para las categorías en las que se buscan archivos, se comprobará que una carpeta vacía y una ausente permiten cargar el resto de la pieza. En Moldflow el destino es la propia carpeta y el enlace es independiente de su contenido. [Ejemplos de carpetas vacías comprobadas en disco](../conocimiento/comparativa.md#esqueleto-del-3212-frente-al-nuevo)
 
