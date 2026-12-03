@@ -1,10 +1,28 @@
 # Próximos pasos
 
+## Siguiente paso · Revisar juntos la propuesta del Excel de metrología (02/12/2026)
+
+**Pendiente de revisión con Eduard antes de implementar cambios en el código.** Abrir la [presentación interactiva](revision-excel-metrologia/antes-y-despues.html) o su [versión en PDF](revision-excel-metrologia/cotas-modelo-3051.pdf).
+
+Partir del ejemplo de la pieza 3051 y acordar qué debe figurar en los Excel y qué debe interpretar o mostrar la aplicación. La presentación incluye los ensayos por presión, la gráfica de Cotas y el vínculo entre el muestreo y el retoque en `HISTORY`. Al terminar la revisión, anotar aquí los cambios acordados y las dudas que queden para INTEPLAST. Implementar únicamente lo acordado.
+
+## Pendiente · Miniaturas en la sesión de Enric (02/12/2026)
+
+Enric abrió el catálogo en el servidor de Eurecat y no vio ninguna miniatura. El 02/12 Eduard confirmó que faltaba compartir la carpeta nueva con Enric y que ya le ha dado acceso. Queda que Enric vuelva a abrir el catálogo y confirme si ve las miniaturas.
+
+Si las miniaturas siguen sin aparecer:
+
+1. Comprobar qué carpeta abre **Catálogo → SharePoint** en producción y si coincide con [Exemples reestructurados](https://eurecatcloud-my.sharepoint.com/my?id=%2Fpersonal%2Feduard%5Falmar%5Feurecat%5Forg%2FDocuments%2FEscritorio%2Fproyectos%2F11%2E%20inteplast%2FExemples%20reestructurados&FolderCTID=0x012000DB740F941715AC47B18AAA9C3E7C3844).
+2. Desde esa carpeta, comprobar si Enric puede descargar `2- Nervios de Soldadura/3205/1- 2D y 3D pieza/20230403_213137-10300_sp.stp` con su cuenta de Eurecat.
+3. Si puede descargarlo, abrir el CAD de la 3205 desde su ficha en la aplicación. Registrar el mensaje de error o, si el visor funciona, comprobar la generación y entrega de la miniatura de esa pieza.
+
 ## Implementado en la web · Acceso general a SharePoint
 
 **SharePoint** aparece en la cabecera de **Catálogo**, a la izquierda de **Nuevo feature**, con el mismo icono de carpeta y texto que en Admin. Abre en otra pestaña la carpeta general de originales para cualquier usuario con sesión iniciada. La selección de la carpeta se gestiona desde **Admin → SharePoint**.
 
 ## Siguiente paso con INTEPLAST · Contenido de los ficheros · 30/11/2026
+
+**Presión de proceso (02/12/2026).** Para los informes nuevos, proponer un rótulo con el valor en bar sobre las cavidades de cada ensayo. En Cotas queda definido el selector por presión, con comprobación en la 3218 y conservación de las demás condiciones. [Convención, inventario de las 14 piezas y prueba de aceptación](contenido-de-los-ficheros-por-pieza.md#presión-de-proceso-en-el-excel-y-en-cotas--02122026).
 
 La estructura de `Exemples reestructurados` ya está preparada. El 01/12/2026 Eduard fijó el registro de los retoques en `HISTORY` del Excel que los comprueba. La prioridad de cotas es aprovechar las cabeceras existentes y aclarar los datos que realmente faltan. En la 3214 hay que reconocer las tablas FAI y distinguir sus ensayos. En la 3174 ya constan los SET. En la 3226 faltan la identificación de cota y la de la columna de valores. [Casos contrastados y alcance de las 21 piezas](contenido-de-los-ficheros-por-pieza.md#cambios-propuestos-para-extraer-las-cotas).
 
@@ -49,6 +67,7 @@ La primera revisión visual se hará con 3205 y 3167. Plan completo en
    las conexiones se muestran mientras se comprueban las miniaturas de las piezas.
 2. **Asistente con Copilot en la web.** Llevar al servidor el asistente con Copilot de empresa,
    la solución definitiva decidida por Eduard el 17/11/2026, en lugar de la prueba local con Codex.
+   El 02/12 pasaron cuatro pruebas de la API local con datos de prueba. El 03/12 el control de estado del servidor devolvió `200 OK` desde la red corporativa y `InvalidUriContent` en la última prueba desde el agente. Para el 04/12 queda concretar con Àngel la vía de acceso y probar una consulta real. [Resultados, capturas y pasos para retomar](asistente.md#estado-de-la-prueba-en-eurecat-03122026).
    Ya está descrito en [Asistente](#2-asistente-prueba-local-con-codex-antes-del-servidor-copilot-definitivo):
    falta evaluar la prueba local con preguntas representativas y acordar con IT la integración
    de Copilot, sus permisos, usuarios simultáneos y límites.

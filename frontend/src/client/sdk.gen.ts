@@ -3,7 +3,7 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { AssistantStatusResponse, AssistantChatData, AssistantChatResponse, CatalogSearchCatalogData, CatalogSearchCatalogResponse, CatalogReadPartDetailData, CatalogReadPartDetailResponse, CatalogReadPartCoverData, CatalogReadPartCoverResponse, CatalogSavePartCoverData, CatalogSavePartCoverResponse, CatalogSaveFaceImageData, CatalogSaveFaceImageResponse, CatalogReadCatalogGraphData, CatalogReadCatalogGraphResponse, CatalogReadCatalogDrawingsData, CatalogReadCatalogDrawingsResponse, CatalogReadFamiliesResponse, CatalogCreateFamilyData, CatalogCreateFamilyResponse, CatalogReadCustomersResponse, CatalogCreateCustomerData, CatalogCreateCustomerResponse, CatalogReadMaterialsResponse, CatalogCreateMaterialData, CatalogCreateMaterialResponse, EvidenceReadMetrologyFiltersResponse, EvidenceReadMetrologyData, EvidenceReadMetrologyResponse, EvidenceReadPartEvidenceData, EvidenceReadPartEvidenceResponse, EvidenceImportPartEvidenceData, EvidenceImportPartEvidenceResponse, EvidenceReadFeatureEvidenceData, EvidenceReadFeatureEvidenceResponse, EvidenceAssignCharacteristicData, EvidenceAssignCharacteristicResponse, EvidenceUnassignCharacteristicData, EvidenceUnassignCharacteristicResponse, EvidenceReadDrawingIndexData, EvidenceReadDrawingIndexResponse, EvidenceIndexDrawingData, EvidenceIndexDrawingResponse, EvidenceReadDrawingMarksData, EvidenceReadDrawingMarksResponse, EvidenceReviewDrawingLocationData, EvidenceReviewDrawingLocationResponse, EvidencePreviewMeasurementsData, EvidencePreviewMeasurementsResponse, EvidenceImportMeasurementsData, EvidenceImportMeasurementsResponse, EvidenceMeasurementHistoryData, EvidenceMeasurementHistoryResponse, FeaturesReadFeaturesData, FeaturesReadFeaturesResponse, FeaturesCreateFeatureData, FeaturesCreateFeatureResponse, FeaturesReadFeatureFiltersResponse, FeaturesReadFeatureData, FeaturesReadFeatureResponse, FeaturesUpdateFeatureData, FeaturesUpdateFeatureResponse, FeaturesDeleteFeatureData, FeaturesDeleteFeatureResponse, FeaturesReorderFeatureNotesData, FeaturesReorderFeatureNotesResponse, FeaturesReorderFeatureAssetsData, FeaturesReorderFeatureAssetsResponse, FeaturesCreateFeatureNoteData, FeaturesCreateFeatureNoteResponse, FeaturesUpdateFeatureNoteData, FeaturesUpdateFeatureNoteResponse, FeaturesDeleteFeatureNoteData, FeaturesDeleteFeatureNoteResponse, FeaturesReorderFeaturePartsData, FeaturesReorderFeaturePartsResponse, FeaturesLinkFeaturePartData, FeaturesLinkFeaturePartResponse, FeaturesUnlinkFeaturePartData, FeaturesUnlinkFeaturePartResponse, FeaturesCreateFeatureAssetData, FeaturesCreateFeatureAssetResponse, FeaturesUpdateFeatureAssetData, FeaturesUpdateFeatureAssetResponse, FeaturesDeleteFeatureAssetData, FeaturesDeleteFeatureAssetResponse, FilesReadAttachmentGalleryData, FilesReadAttachmentGalleryResponse, FilesUpdateAttachmentGalleryData, FilesUpdateAttachmentGalleryResponse, FilesReadAttachmentFolderData, FilesReadAttachmentFolderResponse, FilesReadAttachmentHistoryData, FilesReadAttachmentHistoryResponse, FilesReadAttachmentScreenshotData, FilesReadAttachmentScreenshotResponse, FilesUpdateAttachmentScreenshotData, FilesUpdateAttachmentScreenshotResponse, FilesListSourceData, FilesListSourceResponse, FilesReferenceFileData, FilesReferenceFileResponse, FilesRelinkFileData, FilesRelinkFileResponse, FilesReadSourceTableData, FilesReadSourceTableResponse, FilesFileStatusData, FilesFileStatusResponse, FilesUploadFileData, FilesUploadFileResponse, FilesCreateFileAccessUrlData, FilesCreateFileAccessUrlResponse, FilesPreparePreviewData, FilesPreparePreviewResponse, FilesReadPreviewData, FilesReadPreviewResponse, FilesCheckDrawingIcpData, FilesCheckDrawingIcpResponse, FilesPrepareThumbnailData, FilesPrepareThumbnailResponse, FilesReadThumbnailData, FilesReadThumbnailResponse, FilesReadFileData, FilesReadFileResponse, FilesDeleteFileData, FilesDeleteFileResponse, ItemsReadItemsData, ItemsReadItemsResponse, ItemsCreateItemData, ItemsCreateItemResponse, ItemsReadItemData, ItemsReadItemResponse, ItemsUpdateItemData, ItemsUpdateItemResponse, ItemsDeleteItemData, ItemsDeleteItemResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, LoginLoginMethodsResponse, LoginStartMicrosoftLoginResponse, LoginCompleteMicrosoftLoginData, LoginCompleteMicrosoftLoginResponse, LoginRedeemMicrosoftTicketData, LoginRedeemMicrosoftTicketResponse, LoginMicrosoftLogoutResponse, OriginalsReadOriginalsResponse, OriginalsSaveOriginalsData, OriginalsSaveOriginalsResponse, OriginalsCheckOriginalsData, OriginalsCheckOriginalsResponse, PartsReadPartDataReportData, PartsReadPartDataReportResponse, PartsReadPartDataData, PartsReadPartDataResponse, PartsRegisterPartData, PartsRegisterPartResponse, PartsDiscoverPartFolderData, PartsDiscoverPartFolderResponse, PartsSetupPartData, PartsSetupPartResponse, PartsRefreshPartDataData, PartsRefreshPartDataResponse, PartsReadPartsData, PartsReadPartsResponse, PartsCreatePartData, PartsCreatePartResponse, PartsCreatePartFromFolderData, PartsCreatePartFromFolderResponse, PartsUpdatePartData, PartsUpdatePartResponse, PartsDeletePartData, PartsDeletePartResponse, PartsReadPartDeletionData, PartsReadPartDeletionResponse, PartsReadComponentOptionsData, PartsReadComponentOptionsResponse, PartsSaveComponentOrganizationData, PartsSaveComponentOrganizationResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersUpdateCadPreferencesData, UsersUpdateCadPreferencesResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
+import type { AssistantStatusResponse, AssistantChatData, AssistantChatResponse, CatalogSearchCatalogData, CatalogSearchCatalogResponse, CatalogReadPartDetailData, CatalogReadPartDetailResponse, CatalogReadPartCoverData, CatalogReadPartCoverResponse, CatalogSavePartCoverData, CatalogSavePartCoverResponse, CatalogSaveFaceImageData, CatalogSaveFaceImageResponse, CatalogReadCatalogGraphData, CatalogReadCatalogGraphResponse, CatalogReadCatalogDrawingsData, CatalogReadCatalogDrawingsResponse, CatalogReadFamiliesResponse, CatalogCreateFamilyData, CatalogCreateFamilyResponse, CatalogReadCustomersResponse, CatalogCreateCustomerData, CatalogCreateCustomerResponse, CatalogReadMaterialsResponse, CatalogCreateMaterialData, CatalogCreateMaterialResponse, CopilotSearchCatalogData, CopilotSearchCatalogResponse, CopilotReadFeatureData, CopilotReadFeatureResponse, CopilotReadPartData, CopilotReadPartResponse, CopilotSearchKnowledgeData, CopilotSearchKnowledgeResponse, CopilotConnectorConfigurationResponse, EvidenceReadMetrologyFiltersResponse, EvidenceReadMetrologyData, EvidenceReadMetrologyResponse, EvidenceReadPartEvidenceData, EvidenceReadPartEvidenceResponse, EvidenceImportPartEvidenceData, EvidenceImportPartEvidenceResponse, EvidenceReadFeatureEvidenceData, EvidenceReadFeatureEvidenceResponse, EvidenceAssignCharacteristicData, EvidenceAssignCharacteristicResponse, EvidenceUnassignCharacteristicData, EvidenceUnassignCharacteristicResponse, EvidenceReadDrawingIndexData, EvidenceReadDrawingIndexResponse, EvidenceIndexDrawingData, EvidenceIndexDrawingResponse, EvidenceReadDrawingMarksData, EvidenceReadDrawingMarksResponse, EvidenceReviewDrawingLocationData, EvidenceReviewDrawingLocationResponse, EvidencePreviewMeasurementsData, EvidencePreviewMeasurementsResponse, EvidenceImportMeasurementsData, EvidenceImportMeasurementsResponse, EvidenceMeasurementHistoryData, EvidenceMeasurementHistoryResponse, FeaturesReadFeaturesData, FeaturesReadFeaturesResponse, FeaturesCreateFeatureData, FeaturesCreateFeatureResponse, FeaturesReadFeatureFiltersResponse, FeaturesReadFeatureData, FeaturesReadFeatureResponse, FeaturesUpdateFeatureData, FeaturesUpdateFeatureResponse, FeaturesDeleteFeatureData, FeaturesDeleteFeatureResponse, FeaturesReorderFeatureNotesData, FeaturesReorderFeatureNotesResponse, FeaturesReorderFeatureAssetsData, FeaturesReorderFeatureAssetsResponse, FeaturesCreateFeatureNoteData, FeaturesCreateFeatureNoteResponse, FeaturesUpdateFeatureNoteData, FeaturesUpdateFeatureNoteResponse, FeaturesDeleteFeatureNoteData, FeaturesDeleteFeatureNoteResponse, FeaturesReorderFeaturePartsData, FeaturesReorderFeaturePartsResponse, FeaturesLinkFeaturePartData, FeaturesLinkFeaturePartResponse, FeaturesUnlinkFeaturePartData, FeaturesUnlinkFeaturePartResponse, FeaturesCreateFeatureAssetData, FeaturesCreateFeatureAssetResponse, FeaturesUpdateFeatureAssetData, FeaturesUpdateFeatureAssetResponse, FeaturesDeleteFeatureAssetData, FeaturesDeleteFeatureAssetResponse, FilesReadAttachmentGalleryData, FilesReadAttachmentGalleryResponse, FilesUpdateAttachmentGalleryData, FilesUpdateAttachmentGalleryResponse, FilesReadAttachmentFolderData, FilesReadAttachmentFolderResponse, FilesReadAttachmentHistoryData, FilesReadAttachmentHistoryResponse, FilesReadAttachmentScreenshotData, FilesReadAttachmentScreenshotResponse, FilesUpdateAttachmentScreenshotData, FilesUpdateAttachmentScreenshotResponse, FilesListSourceData, FilesListSourceResponse, FilesReferenceFileData, FilesReferenceFileResponse, FilesRelinkFileData, FilesRelinkFileResponse, FilesReadSourceTableData, FilesReadSourceTableResponse, FilesFileStatusData, FilesFileStatusResponse, FilesUploadFileData, FilesUploadFileResponse, FilesCreateFileAccessUrlData, FilesCreateFileAccessUrlResponse, FilesPreparePreviewData, FilesPreparePreviewResponse, FilesReadPreviewData, FilesReadPreviewResponse, FilesCheckDrawingIcpData, FilesCheckDrawingIcpResponse, FilesPrepareThumbnailData, FilesPrepareThumbnailResponse, FilesReadThumbnailData, FilesReadThumbnailResponse, FilesReadFileData, FilesReadFileResponse, FilesDeleteFileData, FilesDeleteFileResponse, ItemsReadItemsData, ItemsReadItemsResponse, ItemsCreateItemData, ItemsCreateItemResponse, ItemsReadItemData, ItemsReadItemResponse, ItemsUpdateItemData, ItemsUpdateItemResponse, ItemsDeleteItemData, ItemsDeleteItemResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, LoginLoginMethodsResponse, LoginStartMicrosoftLoginResponse, LoginCompleteMicrosoftLoginData, LoginCompleteMicrosoftLoginResponse, LoginRedeemMicrosoftTicketData, LoginRedeemMicrosoftTicketResponse, LoginMicrosoftLogoutResponse, OriginalsReadOriginalsResponse, OriginalsSaveOriginalsData, OriginalsSaveOriginalsResponse, OriginalsCheckOriginalsData, OriginalsCheckOriginalsResponse, PartsReadPartDataReportData, PartsReadPartDataReportResponse, PartsReadPartDataData, PartsReadPartDataResponse, PartsRegisterPartData, PartsRegisterPartResponse, PartsDiscoverPartFolderData, PartsDiscoverPartFolderResponse, PartsSetupPartData, PartsSetupPartResponse, PartsRefreshPartDataData, PartsRefreshPartDataResponse, PartsReadPartsData, PartsReadPartsResponse, PartsCreatePartData, PartsCreatePartResponse, PartsCreatePartFromFolderData, PartsCreatePartFromFolderResponse, PartsUpdatePartData, PartsUpdatePartResponse, PartsDeletePartData, PartsDeletePartResponse, PartsReadPartDeletionData, PartsReadPartDeletionResponse, PartsReadComponentOptionsData, PartsReadComponentOptionsResponse, PartsSaveComponentOrganizationData, PartsSaveComponentOrganizationResponse, PrivateCreateUserData, PrivateCreateUserResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersUpdateCadPreferencesData, UsersUpdateCadPreferencesResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse } from './types.gen';
 
 export class AssistantService {
     /**
@@ -344,6 +344,141 @@ export class CatalogService {
             errors: {
                 422: 'Validation Error'
             }
+        });
+    }
+}
+
+export class CopilotService {
+    /**
+     * Search Catalog
+     * @param data The data for the request.
+     * @param data.query Nombre, código o palabra clave; vacío lista el catálogo.
+     * @param data.offset
+     * @returns Reading Successful Response
+     * @throws ApiError
+     */
+    public static searchCatalog(data: CopilotSearchCatalogData = {}): CancelablePromise<CopilotSearchCatalogResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/copilot/search_catalog',
+            query: {
+                query: data.query,
+                offset: data.offset
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+
+    /**
+     * Read Feature
+     * @param data The data for the request.
+     * @param data.featureId UUID del feature devuelto por search_catalog; nunca su nombre.
+     * @param data.offset Desplazamiento de notas; hasta 20 por lectura.
+     * @param data.partsOffset Siguiente página de piezas vinculadas.
+     * @param data.characteristicsOffset Siguiente página de cotas vinculadas.
+     * @returns Reading Successful Response
+     * @throws ApiError
+     */
+    public static readFeature(data: CopilotReadFeatureData): CancelablePromise<CopilotReadFeatureResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/copilot/read_feature',
+            query: {
+                feature_id: data.featureId,
+                offset: data.offset,
+                parts_offset: data.partsOffset,
+                characteristics_offset: data.characteristicsOffset
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+
+    /**
+     * Read Part
+     * @param data The data for the request.
+     * @param data.part Código de pieza (p. ej. 3212) o UUID devuelto por search_catalog. También admite un nombre inequívoco.
+     * @param data.featureId UUID del feature solicitado; comprueba su vínculo con la pieza y la cota.
+     * @param data.section
+     * @param data.featuresOffset Siguiente página de features en overview.
+     * @param data.characteristic Cota, p. ej. N170. Omitir para listar.
+     * @param data.revision Revisión exacta; omitir usa la última disponible.
+     * @param data.snapshotId
+     * @param data.sample
+     * @param data.cavity
+     * @param data.offset
+     * @param data.summaryOffset
+     * @param data.includeRows
+     * @param data.includeStatistics
+     * @returns Reading Successful Response
+     * @throws ApiError
+     */
+    public static readPart(data: CopilotReadPartData): CancelablePromise<CopilotReadPartResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/copilot/read_part',
+            query: {
+                part: data.part,
+                feature_id: data.featureId,
+                section: data.section,
+                features_offset: data.featuresOffset,
+                characteristic: data.characteristic,
+                revision: data.revision,
+                snapshot_id: data.snapshotId,
+                sample: data.sample,
+                cavity: data.cavity,
+                offset: data.offset,
+                summary_offset: data.summaryOffset,
+                include_rows: data.includeRows,
+                include_statistics: data.includeStatistics
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+
+    /**
+     * Search Knowledge
+     * @param data The data for the request.
+     * @param data.query
+     * @param data.part
+     * @param data.featureId
+     * @param data.revision
+     * @param data.characteristic
+     * @returns Reading Successful Response
+     * @throws ApiError
+     */
+    public static searchKnowledge(data: CopilotSearchKnowledgeData): CancelablePromise<CopilotSearchKnowledgeResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/copilot/search_knowledge',
+            query: {
+                query: data.query,
+                part: data.part,
+                feature_id: data.featureId,
+                revision: data.revision,
+                characteristic: data.characteristic
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+
+    /**
+     * Connector Configuration
+     * Public configuration for the administrator to import into Copilot Studio.
+     * @returns ConnectorConfiguration Successful Response
+     * @throws ApiError
+     */
+    public static connectorConfiguration(): CancelablePromise<CopilotConnectorConfigurationResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/copilot/configuration'
         });
     }
 }

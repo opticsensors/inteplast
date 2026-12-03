@@ -28,7 +28,7 @@ from app.component_models import identity_expression, qualified
 from app.core.db import engine
 from app.feature_links import feature_membership
 from app.knowledge_models import FeatureCharacteristicLink, PartCharacteristic
-from app.models import Feature, FeatureNote, Part, User
+from app.models import Feature, FeatureNote, FeaturePublic, Part, User
 
 Entity = TypeVar("Entity", Part, Feature)
 
@@ -52,6 +52,12 @@ class FeatureRead(StrictModel):
         le=10000,
         description="Desplazamiento de notas; hasta 20 por lectura.",
     )
+    parts_offset: int = Field(
+        default=0, ge=0, description="Siguiente página de piezas vinculadas."
+    )
+    characteristics_offset: int = Field(
+        default=0, ge=0, description="Siguiente página de cotas vinculadas."
+    )
 
 
 class PartRead(StrictModel):
@@ -65,6 +71,9 @@ class PartRead(StrictModel):
         description="UUID del feature solicitado; comprueba su vínculo con la pieza y la cota.",
     )
     section: Literal["overview", "measurements", "corrections"] = "overview"
+    features_offset: int = Field(
+        default=0, ge=0, description="Siguiente página de features en overview."
+    )
     characteristic: str | None = Field(
         default=None,
         max_length=64,
@@ -440,10 +449,20 @@ class KnowledgeTools:
             feature_id=feature_id,
             skip=args.offset,
             limit=5,
+            defer_covers=True,
         )
+        # A cota search in the web catalog returns only characteristics. Keep
+        # the requested feature as context when a recorded link confirms it.
+        found_features: Sequence[Feature | FeaturePublic] = result.features
+        feature_count = result.feature_count
+        if feature_id and result.cota_count and not feature_count:
+            linked = session.get(Feature, feature_id)
+            if linked:
+                feature_count = 1
+                found_features = [] if args.offset else [linked]
         for found_part in result.parts:
             self.cite(f"Pieza {found_part.code}", f"/parts/{found_part.id}")
-        for feature in result.features:
+        for feature in found_features:
             self.cite(feature.name, f"/features/{feature.id}")
         for cota in result.cotas:
             self.cite(
@@ -460,7 +479,7 @@ class KnowledgeTools:
                     "name": f.name,
                     "description": clipped(f.description, 350),
                 }
-                for f in result.features
+                for f in found_features
             ],
             "characteristics": [
                 {
@@ -473,16 +492,14 @@ class KnowledgeTools:
             ],
             "totals": {
                 "parts": result.part_count,
-                "features": result.feature_count,
+                "features": feature_count,
                 "characteristics": result.cota_count,
             },
             "offset": args.offset,
             "page_size": 5,
             "coverage": {
                 "parts": page(result.part_count, args.offset, len(result.parts)),
-                "features": page(
-                    result.feature_count, args.offset, len(result.features)
-                ),
+                "features": page(feature_count, args.offset, len(found_features)),
                 "characteristics": page(
                     result.cota_count, args.offset, len(result.cotas)
                 ),
@@ -515,13 +532,19 @@ class KnowledgeTools:
                 )
             )
             .order_by(Part.code)
+            .offset(args.parts_offset)
             .limit(11)
         ).all()
         cotas = session.exec(
             select(PartCharacteristic)
             .join(FeatureCharacteristicLink)
             .where(FeatureCharacteristicLink.feature_id == feature.id)
-            .order_by(PartCharacteristic.code, PartCharacteristic.revision)
+            .order_by(
+                PartCharacteristic.code,
+                PartCharacteristic.revision,
+                col(PartCharacteristic.id),
+            )
+            .offset(args.characteristics_offset)
             .limit(21)
         ).all()
         return {
@@ -553,6 +576,10 @@ class KnowledgeTools:
                 for c in cotas[:20]
             ],
             "links_truncated": len(parts) > 10 or len(cotas) > 20,
+            "next_parts_offset": args.parts_offset + 10 if len(parts) > 10 else None,
+            "next_characteristics_offset": args.characteristics_offset + 20
+            if len(cotas) > 20
+            else None,
         }
 
     def part(self, session: Session, args: PartRead) -> dict[str, Any]:
@@ -657,6 +684,31 @@ class KnowledgeTools:
             cota_count = session.exec(
                 select(func.count()).select_from(PartCharacteristic).where(*filters)
             ).one()
+            cota_features: dict[uuid.UUID, list[dict[str, str]]] = {
+                c.id: [] for c in cotas
+            }
+            if cotas:
+                for cota_id, feature, role in session.exec(
+                    select(
+                        FeatureCharacteristicLink.characteristic_id,
+                        Feature,
+                        FeatureCharacteristicLink.role,
+                    )
+                    .join_from(
+                        FeatureCharacteristicLink,
+                        Feature,
+                        col(Feature.id) == FeatureCharacteristicLink.feature_id,
+                    )
+                    .where(
+                        col(FeatureCharacteristicLink.characteristic_id).in_(
+                            cota_features
+                        )
+                    )
+                    .order_by(Feature.name, col(Feature.id))
+                ).all():
+                    cota_features[cota_id].append(
+                        {"id": str(feature.id), "name": feature.name, "role": role}
+                    )
             links = feature_membership()
             features = session.exec(
                 select(Feature)
@@ -665,7 +717,8 @@ class KnowledgeTools:
                         select(links.c.feature_id).where(links.c.part_id == part.id)
                     )
                 )
-                .order_by(Feature.name)
+                .order_by(Feature.name, col(Feature.id))
+                .offset(args.features_offset)
                 .limit(11)
             ).all()
             result.update(
@@ -674,11 +727,15 @@ class KnowledgeTools:
                         {"id": str(f.id), "name": f.name} for f in features[:10]
                     ],
                     "features_truncated": len(features) > 10,
+                    "next_features_offset": args.features_offset + 10
+                    if len(features) > 10
+                    else None,
                     "characteristics": [
                         {
                             "code": qualified(c.code, c.component),
                             "title": c.title,
                             "revision": c.revision,
+                            "features": cota_features[c.id],
                         }
                         for c in cotas
                     ],

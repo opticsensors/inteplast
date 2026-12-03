@@ -4,6 +4,7 @@ from app.api.routes import (
     catalog,
     catalog_names,
     components,
+    copilot,
     evidence,
     features,
     files,
@@ -33,6 +34,7 @@ api_router.include_router(part_setup.router)
 api_router.include_router(parts.router)
 api_router.include_router(components.router)
 api_router.include_router(catalog.router)
+api_router.include_router(copilot.router)
 api_router.include_router(catalog_names.router)
 api_router.include_router(evidence.router)
 api_router.include_router(measurement_imports.router)

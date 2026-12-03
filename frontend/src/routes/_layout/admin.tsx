@@ -4,6 +4,7 @@ import { Suspense } from "react"
 
 import { type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
+import CopilotStudio from "@/components/Admin/CopilotStudio"
 import { columns, type UserTableData } from "@/components/Admin/columns"
 import OriginalsFolder from "@/components/Admin/OriginalsFolder"
 import { DataTable } from "@/components/Common/DataTable"
@@ -62,6 +63,7 @@ function Admin() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Usuarios</h1>
         <div className="flex flex-wrap items-center gap-2">
+          <CopilotStudio />
           <OriginalsFolder />
           <AddUser />
         </div>

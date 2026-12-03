@@ -112,7 +112,7 @@ Las comprobaciones siguientes corresponden a la preparación previa a la instala
 
 **Plan utilizado para la primera instalación**
 
-1. Abrir Docker Desktop y ejecutar `docker ps` en PowerShell. La última vez, WSL falló al crear la máquina virtual de Docker con `CreateVm/HCS/0x80070569`. Si se repite tras reiniciar, pasar el error a IT para que revise el derecho «Iniciar sesión como servicio» de las máquinas virtuales en ese PC.
+1. Abrir Docker Desktop y ejecutar `docker ps` en PowerShell. Si WSL muestra `Wsl/Service/RegisterDistro/CreateVm/HCS/0x80070569` al arrancar Docker Desktop, guardar el trabajo y **reiniciar Windows**. Eduard indicó el 02/12/2026 que el reinicio resolvió dos episodios anteriores en su PC. El 03/12 se comprobó de nuevo que, después de reiniciar Windows y arrancar Docker Desktop, el motor respondió y se levantó la aplicación. Para verificarlo, ejecutar `docker ps`. Si persiste el mismo error de inicio de sesión, pasarlo a IT para que revise el derecho «Iniciar sesión como servicio» de las máquinas virtuales en ese PC.
 2. Con el motor disponible, medir los datos locales desde la raíz del repo. Si los contenedores existentes están parados, arrancarlos con `docker compose start db backend`. Anotar las dos cifras y comprobar que en el servidor cabe la restauración con margen para imágenes, copias y caché de CAD.
 
    ```powershell

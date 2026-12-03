@@ -25,6 +25,21 @@ test("Add User button is visible", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("Admin opens the reusable Copilot Studio connector without selecting a piece", async ({
+  page,
+}) => {
+  await page.goto("/admin")
+  await page.getByRole("button", { name: "Copilot Studio" }).click()
+  const dialog = page.getByRole("dialog", { name: "Copilot Studio" })
+  await expect(
+    dialog.getByText("COPILOT_API_CLIENT_ID", { exact: true }),
+  ).toBeVisible()
+  await expect(dialog.getByRole("combobox")).toHaveCount(0)
+  await expect(
+    dialog.getByRole("button", { name: "Copiar token" }),
+  ).toHaveCount(0)
+})
+
 test.describe("Admin user management", () => {
   test("Check a folder sample before saving the selection", async ({
     page,

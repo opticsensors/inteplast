@@ -3,6 +3,7 @@ import warnings
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from pydantic import (
     AnyUrl,
@@ -12,6 +13,7 @@ from pydantic import (
     HttpUrl,
     PostgresDsn,
     computed_field,
+    field_validator,
     model_validator,
 )
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -99,6 +101,23 @@ class Settings(BaseSettings):
     MICROSOFT_CLIENT_SECRET: str | None = None
     MICROSOFT_REDIRECT_URI: str | None = None
     MICROSOFT_SCOPES: str = "https://graph.microsoft.com/.default"
+    COPILOT_API_CLIENT_ID: UUID | None = None
+    COPILOT_CONNECTOR_CLIENT_ID: UUID | None = None
+    COPILOT_API_ORIGIN: HttpUrl | None = None
+
+    @field_validator("COPILOT_API_ORIGIN")
+    @classmethod
+    def copilot_https_origin(cls, origin: HttpUrl | None) -> HttpUrl | None:
+        if origin and (
+            origin.scheme != "https"
+            or origin.username
+            or origin.password
+            or origin.path not in ("", "/")
+            or origin.query
+            or origin.fragment
+        ):
+            raise ValueError("COPILOT_API_ORIGIN must be an HTTPS origin")
+        return origin
 
     @property
     def microsoft_redirect_handled(self) -> bool:

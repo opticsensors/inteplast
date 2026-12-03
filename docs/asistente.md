@@ -1,5 +1,93 @@
 # Asistente de consulta
 
+## Copilot Studio y el catálogo de INTEPLAST
+
+Una conexión OAuth de Copilot Studio permite a un agente encadenar lecturas del catálogo
+procesado de PostgreSQL. Puede buscar un feature, consultar sus advertencias y piezas
+vinculadas, leer varias de esas piezas y comparar cotas, revisiones y mediciones.
+La conexión sirve para toda la conversación. La API devuelve datos y enlaces a las fichas.
+
+### Estado de la prueba en Eurecat (03/12/2026)
+
+**Objetivo para el viernes 11 de diciembre.** Desde el botón de asistente de la web de
+Eurecat, un usuario pregunta por una cota y el agente lee el catálogo actual de PostgreSQL
+a través de la API. Si el usuario edita un dato en la web, la siguiente consulta debe
+reflejar el cambio. SharePoint contiene los originales. Exportar el catálogo a ficheros
+de conocimiento dejaría pendiente demostrar esa lectura en vivo.
+
+**Prueba reproducible.** En el entorno «0. Entorn personal», abrir
+[Asistente Inteplast](https://copilotstudio.microsoft.com/environments/Default-1d4fdb5e-586f-414c-a0f7-93f631b65591/bots/d76ec597-34b7-f111-aaac-7c1e52376eb5)
+y escribir en **Probar**: `Comprobar conexión al servidor de INTEPLAST`. El tema guardado
+usa la acción HTTP de Copilot Studio para hacer esta petición HTTPS al servidor de Eurecat:
+
+```http
+GET https://euredinteplast.local.eurecat.org/api/v1/utils/health-check/?prueba=copilot-studio-servidor-20261203
+```
+
+| Origen y hora (hora de Madrid) | Resultado del 03/12 |
+|---|---|
+| PC en la red corporativa | `200 OK`, cuerpo `true`. |
+| Copilot Studio, 11:19 | `DataLossPreventionViolation`. La política de la organización bloqueó la acción HTTP. |
+| Copilot Studio, 13:41, tras el aviso de Àngel | La misma acción devolvió `InvalidUriContent` («The Uri is invalid»). La causa sigue sin confirmar. |
+
+Las dos capturas están en el PC de Eduard, en `%LOCALAPPDATA%\Codex\scratch\inteplast-copilot-servidor`.
+El control de estado solo comprueba la conexión. La lectura de una cota desde el agente sigue
+pendiente. El 403 al abrir «Registros de aplicaciones» corresponde al acceso de Eduard al
+portal de Entra. La llamada de prueba al control de estado no pidió el permiso `Catalog.Read`.
+
+**Para retomar el 04/12:**
+
+1. Recoger la respuesta de Àngel sobre qué vía de acceso puede ofrecer Eurecat. Mencionó
+   Azure API Management y un Quick Tunnel temporal de Cloudflare. La vía sigue por decidir.
+   Eduard quiere continuar desde Copilot Studio, sin Power Automate.
+2. Con la vía acordada, repetir el control de estado desde el agente y guardar el resultado.
+   Verificar también el despliegue de `/api/v1/copilot/search_catalog?query=3212` en el
+   servidor. En la última comprobación esa ruta devolvió `404`.
+3. Con la ruta disponible, configurar el conector OAuth con `Catalog.Read` y la cuenta del
+   usuario. En **Probar**, preguntar «¿Qué cotas tiene la pieza 3212 y a qué feature corresponde
+   cada una?» y contrastar la respuesta con su ficha. Repetir desde el botón de la web y
+   comprobar que recoge un cambio guardado por el usuario en un registro de prueba.
+
+La licencia asignada es temporal. Eduard propuso un tope de 20 € para la PoC. Siguen
+pendientes la confirmación del presupuesto, el saldo disponible y el consumo por consulta.
+
+### Preparar Microsoft Entra y el servidor
+
+1. En el tenant de la instalación, registrar la API con el identificador de aplicación
+   `api://<id-de-la-API>`, tokens de acceso v2 y el permiso delegado `Catalog.Read`.
+   Registrar también el cliente OAuth del conector, darle ese permiso e incorporar la URL
+   de redirección que muestre el conector en Power Platform. La credencial del cliente
+   se configura en Microsoft. El backend verifica los tokens con las claves públicas del tenant.
+   [Permisos delegados para conectores](https://learn.microsoft.com/en-us/microsoft-copilot-studio/advanced-custom-connector-on-behalf-of)
+2. Configurar el backend con `MICROSOFT_TENANT_ID`, `COPILOT_API_CLIENT_ID`,
+   `COPILOT_CONNECTOR_CLIENT_ID` y `COPILOT_API_ORIGIN`. El último valor es el origen HTTPS
+   de la API accesible desde Power Platform. En Eurecat hace falta una ruta de red desde
+   el entorno del conector hasta el servidor interno. Configurar `FRONTEND_HOST` con el
+   origen de la web que deben abrir los usuarios al seguir una fuente.
+3. Dar de alta al usuario en INTEPLAST y entrar una vez en la web con Microsoft. La API
+   comprueba en cada llamada la identidad de Entra ya vinculada y el estado de la cuenta.
+   Las cuentas activas tienen acceso al catálogo compartido de la app.
+
+### Añadir el conector a uno o más agentes
+
+1. Abrir **Admin → Copilot Studio → Descargar OpenAPI** en la web de INTEPLAST. El archivo
+   describe cuatro operaciones de lectura y la configuración pública del proveedor OAuth.
+2. En Power Platform, crear o actualizar un conector personalizado importando ese archivo.
+   Configurar OAuth 2.0 con Microsoft Entra, el cliente registrado, el recurso
+   `api://<id-de-la-API>` y el permiso delegado `Catalog.Read` de ese recurso.
+3. En **Herramientas** del agente, añadir las operaciones del conector con **credenciales
+   del usuario final**. Compartir el conector con los usuarios autorizados. Cada cuenta
+   inicia sesión en su conexión. Otro agente del entorno puede usar el mismo conector.
+   Si se eligen credenciales del creador para una demo, la API verá siempre a esa cuenta.
+   [Conexiones en Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-connections)
+4. En **Probar**, preguntar «¿Qué piezas tienen Bolt Eye?» y después «Compara la cota N170
+   de dos de esas piezas e indica las revisiones y fuentes». Comprobar las llamadas a las
+   herramientas y contrastar los resultados con las fichas. El acceso desde la web al
+   agente publicado se configura por separado en el canal web de Copilot Studio.
+
+Sustituir la herramienta anterior «INTEPLAST - Consulta de cotas» en el agente por
+las operaciones de lectura del conector OAuth. La conexión se administra en Microsoft.
+
 ## Decisión de Eduard (17/11/2026)
 
 **Ollama queda descartado. La solución final será Copilot de empresa mediante un agente

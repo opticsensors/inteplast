@@ -156,6 +156,15 @@ export type ComponentSource = {
     kind: string;
 };
 
+export type ConnectorConfiguration = {
+    missing: Array<(string)>;
+    client_id?: (string | null);
+    scope?: (string | null);
+    specification?: ({
+    [key: string]: unknown;
+} | null);
+};
+
 export type CorrectionText = {
     revision: string;
     cota: string;
@@ -952,6 +961,11 @@ export type ReadFileReport = {
     sheet?: (string | null);
 };
 
+export type Reading = {
+    datos: string;
+    fuentes: Array<Source>;
+};
+
 export type ReferenceCandidate = {
     path: string;
     source_version: string;
@@ -983,6 +997,11 @@ export type RelinkFileReference = {
 export type ScreenshotChange = {
     image_id: (string | null);
     previous_id: (string | null);
+};
+
+export type Source = {
+    label: string;
+    url: string;
 };
 
 export type SourceEntry = {
@@ -1177,6 +1196,82 @@ export type CatalogCreateMaterialData = {
 };
 
 export type CatalogCreateMaterialResponse = (CatalogNamePublic);
+
+export type CopilotSearchCatalogData = {
+    offset?: number;
+    /**
+     * Nombre, código o palabra clave; vacío lista el catálogo.
+     */
+    query?: string;
+};
+
+export type CopilotSearchCatalogResponse = (Reading);
+
+export type CopilotReadFeatureData = {
+    /**
+     * Siguiente página de cotas vinculadas.
+     */
+    characteristicsOffset?: number;
+    /**
+     * UUID del feature devuelto por search_catalog; nunca su nombre.
+     */
+    featureId: string;
+    /**
+     * Desplazamiento de notas; hasta 20 por lectura.
+     */
+    offset?: number;
+    /**
+     * Siguiente página de piezas vinculadas.
+     */
+    partsOffset?: number;
+};
+
+export type CopilotReadFeatureResponse = (Reading);
+
+export type CopilotReadPartData = {
+    cavity?: (string | null);
+    /**
+     * Cota, p. ej. N170. Omitir para listar.
+     */
+    characteristic?: (string | null);
+    /**
+     * UUID del feature solicitado; comprueba su vínculo con la pieza y la cota.
+     */
+    featureId?: (string | null);
+    /**
+     * Siguiente página de features en overview.
+     */
+    featuresOffset?: number;
+    includeRows?: boolean;
+    includeStatistics?: boolean;
+    offset?: number;
+    /**
+     * Código de pieza (p. ej. 3212) o UUID devuelto por search_catalog. También admite un nombre inequívoco.
+     */
+    part: string;
+    /**
+     * Revisión exacta; omitir usa la última disponible.
+     */
+    revision?: (string | null);
+    sample?: (string | null);
+    section?: 'overview' | 'measurements' | 'corrections';
+    snapshotId?: (string | null);
+    summaryOffset?: number;
+};
+
+export type CopilotReadPartResponse = (Reading);
+
+export type CopilotSearchKnowledgeData = {
+    characteristic?: (string | null);
+    featureId?: (string | null);
+    part?: (string | null);
+    query: string;
+    revision?: (string | null);
+};
+
+export type CopilotSearchKnowledgeResponse = (Reading);
+
+export type CopilotConnectorConfigurationResponse = (ConnectorConfiguration);
 
 export type EvidenceReadMetrologyFiltersResponse = (MetrologyFilters);
 

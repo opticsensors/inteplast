@@ -647,6 +647,55 @@ export const ComponentSourceSchema = {
     title: 'ComponentSource'
 } as const;
 
+export const ConnectorConfigurationSchema = {
+    properties: {
+        missing: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Missing'
+        },
+        client_id: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Client Id'
+        },
+        scope: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Scope'
+        },
+        specification: {
+            anyOf: [
+                {
+                    additionalProperties: true,
+                    type: 'object'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Specification'
+        }
+    },
+    type: 'object',
+    required: ['missing'],
+    title: 'ConnectorConfiguration'
+} as const;
+
 export const CorrectionTextSchema = {
     properties: {
         revision: {
@@ -4839,6 +4888,25 @@ export const ReadFileReportSchema = {
     title: 'ReadFileReport'
 } as const;
 
+export const ReadingSchema = {
+    properties: {
+        datos: {
+            type: 'string',
+            title: 'Datos'
+        },
+        fuentes: {
+            items: {
+                '$ref': '#/components/schemas/Source'
+            },
+            type: 'array',
+            title: 'Fuentes'
+        }
+    },
+    type: 'object',
+    required: ['datos', 'fuentes'],
+    title: 'Reading'
+} as const;
+
 export const ReferenceCandidateSchema = {
     properties: {
         path: {
@@ -5005,6 +5073,22 @@ export const ScreenshotChangeSchema = {
     type: 'object',
     required: ['image_id', 'previous_id'],
     title: 'ScreenshotChange'
+} as const;
+
+export const SourceSchema = {
+    properties: {
+        label: {
+            type: 'string',
+            title: 'Label'
+        },
+        url: {
+            type: 'string',
+            title: 'Url'
+        }
+    },
+    type: 'object',
+    required: ['label', 'url'],
+    title: 'Source'
 } as const;
 
 export const SourceEntrySchema = {
