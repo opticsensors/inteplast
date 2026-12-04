@@ -1,0 +1,10 @@
+mcs.metadata:
+  componentName: Inicio de conversación
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnConversationStart
+  id: main
+  actions:
+    - kind: SendActivity
+      id: welcome
+      activity: ¿Qué pieza, feature o cota quieres consultar?

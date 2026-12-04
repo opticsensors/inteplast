@@ -1,0 +1,11 @@
+mcs.metadata:
+  componentName: Inicio de sesión
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnSignIn
+  id: main
+  actions:
+    - kind: OAuthInput
+      id: signIn
+      title: Iniciar sesión
+      text: Inicia sesión con tu cuenta corporativa para consultar INTEPLAST.

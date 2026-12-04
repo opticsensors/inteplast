@@ -2,6 +2,8 @@
 
 ## Copilot Studio y el catálogo de INTEPLAST
 
+**Entrega de producción (04/12/2026).** El [paquete del agente y la guía de instalación de INTEPLAST](../integrations/copilot-studio/README.md) describen el acceso estable a la API, la autenticación por usuario, el botón de la web y la prueba de lectura de una cota modificada. Las pruebas del 03/12 que siguen son el historial del entorno de Eurecat.
+
 Una conexión OAuth de Copilot Studio permite a un agente encadenar lecturas del catálogo
 procesado de PostgreSQL. Puede buscar un feature, consultar sus advertencias y piezas
 vinculadas, leer varias de esas piezas y comparar cotas, revisiones y mediciones.
@@ -35,7 +37,7 @@ El control de estado solo comprueba la conexión. La lectura de una cota desde e
 pendiente. El 403 al abrir «Registros de aplicaciones» corresponde al acceso de Eduard al
 portal de Entra. La llamada de prueba al control de estado no pidió el permiso `Catalog.Read`.
 
-**Para retomar el 04/12:**
+**Plan de prueba propuesto el 03/12, sustituido por la entrega de producción:**
 
 1. Recoger la respuesta de Àngel sobre qué vía de acceso puede ofrecer Eurecat. Mencionó
    Azure API Management y un Quick Tunnel temporal de Cloudflare. La vía sigue por decidir.
@@ -83,7 +85,7 @@ pendientes la confirmación del presupuesto, el saldo disponible y el consumo po
 4. En **Probar**, preguntar «¿Qué piezas tienen Bolt Eye?» y después «Compara la cota N170
    de dos de esas piezas e indica las revisiones y fuentes». Comprobar las llamadas a las
    herramientas y contrastar los resultados con las fichas. El acceso desde la web al
-   agente publicado se configura por separado en el canal web de Copilot Studio.
+   agente publicado utiliza el enlace de su canal corporativo configurado en `COPILOT_AGENT_URL`.
 
 Sustituir la herramienta anterior «INTEPLAST - Consulta de cotas» en el agente por
 las operaciones de lectura del conector OAuth. La conexión se administra en Microsoft.
@@ -120,9 +122,9 @@ respuesta con los resultados. El glosario aporta las definiciones generales. Las
 mediciones aportan los hechos y las fuentes de cada caso. Para actualizar el vocabulario,
 editar ese archivo y reconstruir el backend.
 
-Un proveedor que use el mismo flujo de chat recibirá el glosario automáticamente. Si Copilot
-se conecta desde fuera como agente de Microsoft y gestiona su propio contexto, su integración
-deberá obtener ese mismo recurso a través de la API e incluirlo en el contexto del agente.
+Un proveedor que use el mismo flujo de chat recibe el glosario automáticamente. El agente de
+Copilot lo consulta a través de `search_knowledge`, que entrega el mismo recurso en el campo
+`glosario`. Las instrucciones del agente indican cuándo consultarlo.
 La ruta del archivo y su contenido se pueden conservar en ambos casos.
 
 Para comprobar el glosario con cualquier proveedor, hacer estas tres preguntas en la misma

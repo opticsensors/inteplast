@@ -52,6 +52,7 @@ if ($PrepareOnly) { return }
 $origin = "https://$Server"
 $health = Invoke-RestMethod -Uri "$origin/api/v1/utils/health-check/" -TimeoutSec 30
 if ($health -isnot [bool] -or !$health) { throw "La API no ha pasado la comprobacion HTTPS en $origin." }
+& (Join-Path $PSScriptRoot '../integrations/copilot-studio/test-api.ps1') -Origin $origin
 $page = Invoke-WebRequest -UseBasicParsing -Uri "$origin/" -TimeoutSec 30
 if ($page.Content -notmatch 'id="root"') { throw "No se ha encontrado la web de INTEPLAST en $origin." }
 Write-Host "Despliegue verificado desde el PC: $origin"

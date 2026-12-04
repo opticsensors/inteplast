@@ -24,7 +24,7 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-async function mount(t) {
+async function mount(t, status) {
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   t.after(() => page.close())
@@ -35,10 +35,27 @@ async function mount(t) {
     }),
   )
   await page.goto("http://component.invalid/")
+  if (status)
+    await page.evaluate((s) => {
+      window.assistantStatus = s
+    }, status)
   await page.addScriptTag({ content: bundle })
-  await page.getByRole("button", { name: "Asistente", exact: true }).click()
+  if (!status)
+    await page.getByRole("button", { name: "Asistente", exact: true }).click()
   return page
 }
+
+test("opens the published corporate agent with the local chat disabled", async (t) => {
+  const url = "https://teams.microsoft.com/l/app/example"
+  const page = await mount(t, { enabled: false, copilot_agent_url: url })
+  const link = page.getByRole("link", { name: /Asistente/ })
+  await expect(link).toHaveAttribute("href", url)
+  await expect(link).toHaveAttribute("target", "_blank")
+  await expect(
+    page.getByRole("button", { name: "Asistente", exact: true }),
+  ).toHaveCount(0)
+  assert.deepEqual(await page.evaluate(() => window.assistantRequests), [])
+})
 async function ask(page, question) {
   await page
     .getByRole("textbox", { name: "Pregunta al asistente" })

@@ -22,6 +22,17 @@ export const AssistantStatusSchema = {
                 }
             ],
             title: 'Model'
+        },
+        copilot_agent_url: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Copilot Agent Url'
         }
     },
     type: 'object',

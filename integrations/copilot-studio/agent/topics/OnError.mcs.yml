@@ -1,0 +1,13 @@
+mcs.metadata:
+  componentName: Error de consulta
+kind: AdaptiveDialog
+startBehavior: UseLatestPublishedContentAndCancelOtherTopics
+beginDialog:
+  kind: OnError
+  id: main
+  actions:
+    - kind: SendActivity
+      id: explain
+      activity: "No he podido completar la consulta. Si el error persiste, comunica a soporte el código {System.Error.Code} y la conversación {System.Conversation.Id}."
+    - kind: CancelAllDialogs
+      id: cancel

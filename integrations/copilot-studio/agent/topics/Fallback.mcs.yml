@@ -1,0 +1,10 @@
+mcs.metadata:
+  componentName: Aclarar consulta
+kind: AdaptiveDialog
+beginDialog:
+  kind: OnUnknownIntent
+  id: main
+  actions:
+    - kind: SendActivity
+      id: clarify
+      activity: ¿Puedes concretar la pieza, el feature o la cota que quieres consultar?

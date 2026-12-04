@@ -17,6 +17,8 @@ Las etapas 2 y 3 son futuras. Ver la [hoja de ruta](docs/hoja-de-ruta.md).
 
 ## Documentación
 
+- [Asistente de INTEPLAST en Copilot Studio](integrations/copilot-studio/README.md). Paquete del agente, configuración corporativa y prueba de una medición actualizada.
+
 - [Próximos pasos](docs/proximos-pasos.md): qué queda abierto y qué hace falta para continuar.
 - [Acta de la reunión del 24/09/2026](docs/acta-reunion-2026-09-24.md): texto original de la reunión con Inteplast.
 - [Hoja de ruta](docs/hoja-de-ruta.md): objetivos y alcance de las tres etapas.

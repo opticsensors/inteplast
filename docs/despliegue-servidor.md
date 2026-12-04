@@ -280,7 +280,9 @@ de ejemplo. Las credenciales se entregarán por el canal privado acordado con IT
 | `SHAREPOINT_DRIVE_ID` | La unidad compartida elegida. Vacío significa el OneDrive de cada usuario conectado, no una biblioteca común. |
 | `SHAREPOINT_ROOT_PATH` | La carpeta raíz dentro de esa unidad, no una ruta del sistema operativo. |
 | `ASSETS_SOURCE_ID`, `ASSETS_SOURCE_NAME` | Mantener el identificador del conjunto actual al migrar su BD y sus documentos; el nombre es la etiqueta visible. |
-| `ASSISTANT_ENABLED` | Mantener `false` en el servidor hasta disponer de la integración con Copilot. Ollama está descartado y el proveedor Codex incorporado el 18/11 es solo para la prueba local; no trasladar la sesión ni el token del puente del PC al servidor. |
+| `ASSISTANT_ENABLED` | Activa el proveedor local. En producción con Copilot se mantiene en `false`. |
+| `COPILOT_API_ORIGIN`, `COPILOT_API_CLIENT_ID`, `COPILOT_CONNECTOR_CLIENT_ID` | Dirección HTTPS estable de la API y registros de Entra para la lectura delegada. Usar el tenant de la instalación. |
+| `COPILOT_AGENT_URL` | Enlace del agente publicado en Teams o Microsoft 365 Copilot. Activa el botón Asistente de la web. [Instalación y aceptación](../integrations/copilot-studio/README.md). |
 
 El usuario necesita tanto un alta activa en la app como permisos en Microsoft para los
 originales. Al pasar al entorno de INTEPLAST, su IT debe preparar o autorizar el registro
@@ -309,8 +311,8 @@ la web pondrá ese correo en `FIRST_SUPERUSER` del `.env.production` del cliente
 
 El lanzador combina `compose.yml` y `compose.server.yml`. Arranca PostgreSQL,
 las migraciones de `prestart`, el backend, el frontend compilado y Traefik con certificado
-interno. El backend recibe el identificador del origen para leer por Graph. El asistente
-permanece desactivado hasta integrar Copilot. El acceso a los documentos del equipo
+interno. El backend recibe el identificador del origen para leer por Graph. Configurar
+`COPILOT_AGENT_URL` habilita el acceso al agente publicado. El acceso a los documentos del equipo
 requiere validar la biblioteca compartida con sus usuarios.
 
 La integración Graph y el retorno automático ya existen: estos puntos son principalmente

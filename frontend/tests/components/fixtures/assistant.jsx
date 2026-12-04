@@ -1,19 +1,23 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { useState } from "react"
 import { createRoot } from "react-dom/client"
-import AssistantWidget from "@/assistant/AssistantWidget"
+import { AssistantEntry } from "@/assistant/AssistantEntry"
 import { OpenAPI } from "@/client"
 
 OpenAPI.BASE = "http://component.invalid"
 OpenAPI.TOKEN = "test-session"
 window.assistantRequests = []
-window.fetch = async (_url, init) => {
+window.fetch = async (url, init) => {
+  if (url.endsWith("/status")) {
+    return Response.json(window.assistantStatus ?? { enabled: true })
+  }
   window.assistantRequests.push(JSON.parse(init.body))
   if (window.assistantOffline) throw new Error("Sin conexión")
   const stream = new ReadableStream({
     start(controller) {
       window.assistantEmit = (events, finish = true) => {
         const bytes = new TextEncoder().encode(
-          events.map((event) => JSON.stringify(event)).join("\n") + "\n",
+          `${events.map((event) => JSON.stringify(event)).join("\n")}\n`,
         )
         // Include boundaries inside UTF-8 characters, JSON tokens and NDJSON lines.
         for (let n = 0; n < bytes.length; n += 3)
@@ -38,8 +42,12 @@ function App() {
   }
   return (
     <div data-page={page}>
-      <AssistantWidget />
+      <AssistantEntry />
     </div>
   )
 }
-createRoot(document.getElementById("root")).render(<App />)
+createRoot(document.getElementById("root")).render(
+  <QueryClientProvider client={new QueryClient()}>
+    <App />
+  </QueryClientProvider>,
+)

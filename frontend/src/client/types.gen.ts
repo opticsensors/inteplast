@@ -5,6 +5,7 @@ export type AssetKind = 'mold' | 'part' | 'scan' | 'drawing' | 'moldflow';
 export type AssistantStatus = {
     enabled: boolean;
     model?: (string | null);
+    copilot_agent_url?: (string | null);
 };
 
 export type AttachmentHistoryFolder = {

@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from app.api.deps import get_current_active_superuser
 from app.assistant.config import get_settings
+from app.assistant.knowledge import GLOSSARY
 from app.assistant.schemas import Source, StrictModel
 from app.assistant.tools import (
     FeatureRead,
@@ -35,6 +36,8 @@ def reading(name: str, args: StrictModel, user: User) -> Reading:
         user.id, get_settings().model_copy(update={"semantic_enabled": False})
     )
     result = tools.run(name, args.model_dump(mode="json", exclude_none=True))
+    if name == "search_knowledge":
+        result["glosario"] = GLOSSARY
     return Reading(
         datos=json.dumps(result, ensure_ascii=False, separators=(",", ":")),
         fuentes=[
@@ -106,7 +109,7 @@ def connector_configuration() -> ConnectorConfiguration:
                     "search_catalog": "Buscar piezas, features y cotas",
                     "read_feature": "Consultar un feature y sus piezas vinculadas",
                     "read_part": "Consultar una pieza, sus mediciones y sus correcciones",
-                    "search_knowledge": "Buscar advertencias y lecciones en el conocimiento registrado",
+                    "search_knowledge": "Consultar el glosario, las advertencias y las lecciones",
                 }[name],
                 "description": function["description"],
                 "parameters": [

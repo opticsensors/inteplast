@@ -13,6 +13,7 @@ from app.assistant.providers import ProviderError, get_provider
 from app.assistant.schemas import AssistantStatus, ChatRequest, StreamEvent
 from app.assistant.service import answer
 from app.assistant.tools import KnowledgeTools
+from app.core.config import settings as app_settings
 
 router = APIRouter(prefix="/assistant", tags=["assistant"], lifespan=index_lifespan)
 logger = logging.getLogger(__name__)
@@ -20,10 +21,18 @@ logger = logging.getLogger(__name__)
 _slot = asyncio.Semaphore(1)
 
 
-@router.get("/status", response_model=AssistantStatus)
+@router.get(
+    "/status", response_model=AssistantStatus, response_model_exclude_unset=True
+)
 def status(
     _current_user: CurrentUser, settings: AssistantSettings = Depends(get_settings)
 ) -> AssistantStatus:
+    if app_settings.COPILOT_AGENT_URL:
+        # "enabled" describes the local /chat endpoint for older web clients.
+        return AssistantStatus(
+            enabled=settings.enabled,
+            copilot_agent_url=str(app_settings.COPILOT_AGENT_URL),
+        )
     return AssistantStatus(
         enabled=settings.enabled, model=settings.model if settings.enabled else None
     )

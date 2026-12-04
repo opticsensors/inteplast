@@ -104,6 +104,28 @@ class Settings(BaseSettings):
     COPILOT_API_CLIENT_ID: UUID | None = None
     COPILOT_CONNECTOR_CLIENT_ID: UUID | None = None
     COPILOT_API_ORIGIN: HttpUrl | None = None
+    COPILOT_AGENT_URL: HttpUrl | None = None
+
+    @field_validator("COPILOT_AGENT_URL")
+    @classmethod
+    def published_agent_link(cls, url: HttpUrl | None) -> HttpUrl | None:
+        channel_hosts = {
+            "teams.microsoft.com",
+            "teams.cloud.microsoft",
+            "m365.cloud.microsoft",
+        }
+        if url and (
+            url.scheme != "https"
+            or url.username
+            or url.password
+            or url.port != 443
+            or url.host not in channel_hosts
+            or (url.path in ("", "/") and not url.query)
+        ):
+            raise ValueError(
+                "Use the HTTPS sharing link from Teams or Microsoft 365 Copilot"
+            )
+        return url
 
     @field_validator("COPILOT_API_ORIGIN")
     @classmethod

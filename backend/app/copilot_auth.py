@@ -5,7 +5,7 @@ from typing import Annotated
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import col, select
 
@@ -33,6 +33,7 @@ def signing_keys(tenant: str) -> jwt.PyJWKClient:
 
 def copilot_user(
     session: SessionDep,
+    response: Response,
     bearer: Annotated[
         HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
     ],
@@ -92,4 +93,5 @@ def copilot_user(
             403,
             "Esta cuenta de Microsoft debe estar vinculada a un usuario activo de INTEPLAST.",
         )
+    response.headers["Cache-Control"] = "private, no-store"
     return user

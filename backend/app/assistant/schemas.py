@@ -32,6 +32,7 @@ class Source(BaseModel):
 class AssistantStatus(BaseModel):
     enabled: bool
     model: str | None = None
+    copilot_agent_url: str | None = None
 
 
 class StreamEvent(BaseModel):
