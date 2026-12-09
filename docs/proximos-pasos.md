@@ -1,20 +1,18 @@
 # Próximos pasos
 
+## Siguiente implementación · Informe vigente de metrología (09/12/2026)
+
+Aplicar la selección de un Excel vigente por variante y muestreo, conservar los distintos ensayos y detectar copias pendientes antes de combinar sus datos. La decisión está en la diapositiva 15 de la [presentación revisada](revision-excel-metrologia/antes-y-despues-revisado.html). El [estudio de los 372 libros y los criterios de aceptación](../conocimiento/seleccion-informes-metrologia-2026-12-09.md) identifica los casos de prueba y las seis consultas pendientes para INTEPLAST.
+
 ## Siguiente paso · Revisar juntos la propuesta del Excel de metrología (02/12/2026)
 
-**Pendiente de revisión con Eduard antes de implementar cambios en el código.** Abrir la [presentación interactiva](revision-excel-metrologia/antes-y-despues.html) o su [versión en PDF](revision-excel-metrologia/cotas-modelo-3051.pdf).
+**Pendiente de revisión con Eduard antes de implementar cambios en el código.** Abrir la [presentación interactiva revisada](revision-excel-metrologia/antes-y-despues-revisado.html).
 
 Partir del ejemplo de la pieza 3051 y acordar qué debe figurar en los Excel y qué debe interpretar o mostrar la aplicación. La presentación incluye los ensayos por presión, la gráfica de Cotas y el vínculo entre el muestreo y el retoque en `HISTORY`. Al terminar la revisión, anotar aquí los cambios acordados y las dudas que queden para INTEPLAST. Implementar únicamente lo acordado.
 
-## Pendiente · Miniaturas en la sesión de Enric (02/12/2026)
+## Resuelto · Miniaturas en la sesión de Enric (07/12/2026)
 
-Enric abrió el catálogo en el servidor de Eurecat y no vio ninguna miniatura. El 02/12 Eduard confirmó que faltaba compartir la carpeta nueva con Enric y que ya le ha dado acceso. Queda que Enric vuelva a abrir el catálogo y confirme si ve las miniaturas.
-
-Si las miniaturas siguen sin aparecer:
-
-1. Comprobar qué carpeta abre **Catálogo → SharePoint** en producción y si coincide con [Exemples reestructurados](https://eurecatcloud-my.sharepoint.com/my?id=%2Fpersonal%2Feduard%5Falmar%5Feurecat%5Forg%2FDocuments%2FEscritorio%2Fproyectos%2F11%2E%20inteplast%2FExemples%20reestructurados&FolderCTID=0x012000DB740F941715AC47B18AAA9C3E7C3844).
-2. Desde esa carpeta, comprobar si Enric puede descargar `2- Nervios de Soldadura/3205/1- 2D y 3D pieza/20230403_213137-10300_sp.stp` con su cuenta de Eurecat.
-3. Si puede descargarlo, abrir el CAD de la 3205 desde su ficha en la aplicación. Registrar el mensaje de error o, si el visor funciona, comprobar la generación y entrega de la miniatura de esa pieza.
+El 02/12 Eduard compartió la carpeta nueva con Enric. El 07/12 Eduard confirmó que Enric ya ve las miniaturas en el catálogo de Eurecat.
 
 ## Implementado en la web · Acceso general a SharePoint
 
