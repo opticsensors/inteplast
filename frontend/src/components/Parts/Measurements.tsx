@@ -15,7 +15,7 @@ import {
   consultationScope,
   hasFeatureFilters,
 } from "./consultationEntries"
-import { correctionTimeline } from "./correctionTimeline"
+import { correctionTimeline, proposalParagraphs } from "./correctionTimeline"
 import { DrawingToggle } from "./DrawingToggle"
 import {
   MeasurementPlot,
@@ -60,15 +60,31 @@ export function Measurements({
   const scope = consultationScope(features, search)
   const filtered = hasFeatureFilters(search)
   const loaded = new Map(study?.catalog.entries.map(entry => [entry.id, entry]))
+  const choices = new Map(measuredChoices?.map(choice => [choice.id, choice]))
+  const revision = study?.measurement_revision ?? search.revision
+  const notes = correctionTexts.filter(note => note.revision === revision && note.text.trim())
+  if (measuredChoices !== undefined) {
+    for (const item of loaded.values()) {
+      if (item.kind === "diagnostic" || !item.numbers.length) continue
+      if ((item.reviewed_case && study?.cases[item.reviewed_case]) ||
+          item.actions.some(id => study?.actions[id] || study?.action_index[id])) {
+        choices.set(item.id, item)
+      }
+    }
+    for (const note of notes) {
+      if (!choices.has(note.cota)) choices.set(note.cota, loaded.get(note.cota) ??
+        { id: note.cota, numbers: note.cota.split("/"), title: note.cota })
+    }
+  }
   const entries: Entry[] = measuredChoices === undefined
     ? consultationEntries(study, characteristics, scope)
-    : measuredChoices.map(choice => {
+    : Array.from(choices.values(), choice => {
         const detail = loaded.get(choice.id)
         const series = detail?.series.filter(s => Object.values(s.records).some(samples =>
           Object.values(samples).some(r => typeof r?.value === "number" && usableMeasurement(r))
         )) ?? []
         return { kind: "dimension", actions: [], reviewed_case: null, ...detail,
-          ...choice, revision: study?.measurement_revision, series }
+          ...choice, revision, series }
       }).sort((a,b) => a.id.localeCompare(b.id, "es", { numeric: true }))
   const entry = search.cota
     ? entries.find(
@@ -82,6 +98,13 @@ export function Measurements({
   const selection =
     entry && revisionMatches ? selectEvaluation(entry, search) : undefined
   const selected = selection?.selected
+  const caseDetail = entry?.reviewed_case ? study?.cases[entry.reviewed_case] : undefined
+  const correctionNotes = entry ? notes.filter(note => note.cota === entry.id) : []
+  const actionIds = new Set([...(entry?.actions ?? []), ...(caseDetail?.actions ?? [])])
+  const correctionActions = [...actionIds].flatMap(id => {
+    const action = study?.actions[id] ?? study?.action_index[id]
+    return action ? [action] : []
+  })
   const correctionMode = search.view === "correcciones"
   const visible = visibleCavities(study?.cavities ?? [], search.cavities)
   const recordedSamples = new Set(
@@ -167,7 +190,7 @@ export function Measurements({
           Correcciones
         </Button>
       </div>
-      {(scope || !code) && (search.q?.trim() || measuredChoices !== undefined) && entries.length > 0 && (
+      {measuredChoices === undefined && (scope || !code) && search.q?.trim() && entries.length > 0 && (
         <CotaChoices
           key={`${search.feature ?? "all"}-${code ? "selected" : (search.q ?? "")}`}
           entries={code ? entries : findEntries(entries, search.q ?? "")}
@@ -181,6 +204,19 @@ export function Measurements({
           aria-label="Evolución de mediciones"
         >
           <MeasurementPlot empty labels={labels} lines={[]} visible={[]} />
+        </section>
+      ) : entry && !selected && (caseDetail || correctionActions.length > 0 || correctionNotes.length > 0) ? (
+        <section aria-label="Correcciones de la cota" className="space-y-3 rounded-lg border p-4">
+          <h3 className="font-semibold">Correcciones · {entry.id}</h3>
+          {caseDetail && <p>{caseDetail.description || caseDetail.title}</p>}
+          {correctionNotes.map(note => <p key={JSON.stringify([note.before, note.after, note.action])}>
+            {note.before} → {note.after} · {note.text}
+          </p>)}
+          {correctionActions.map(action => <div key={action.id}>
+            <strong>{action.title || action.id}</strong>
+            {proposalParagraphs(action).map((text, i) => <p key={i}>{text}</p>)}
+            {action.images.map(image => <img key={image.url} src={image.url} alt={image.label} />)}
+          </div>)}
         </section>
       ) : !entry || !selected ? (
         <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">

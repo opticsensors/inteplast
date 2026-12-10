@@ -1,6 +1,7 @@
 import type {
   FeatureAssetPublic,
   FeatureCover3D,
+  FeatureDetail,
   FeaturePublic,
 } from "@/client"
 
@@ -14,8 +15,8 @@ export const isPartStep = (asset: FeatureAssetPublic) =>
     asset.part && asset.file && /\.(step|stp)$/i.test(asset.file.filename),
   )
 
-export const coverAssets = (feature?: FeaturePublic) =>
-  (feature?.assets ?? []).filter(isPartStep)
+export const coverAssets = (feature?: FeaturePublic & Pick<FeatureDetail, "cover_assets">) =>
+  (feature?.cover_assets ?? feature?.assets ?? []).filter(isPartStep)
 
 export function coverAsset(feature: FeaturePublic, cover: FeatureCover3D) {
   return coverAssets(feature).find(

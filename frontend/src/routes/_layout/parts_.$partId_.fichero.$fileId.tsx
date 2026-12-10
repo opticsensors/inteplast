@@ -10,7 +10,7 @@ import {
   isFolderAttachment,
 } from "@/components/Parts/AttachmentActions"
 import { AttachmentDetail } from "@/components/Parts/AttachmentGallery"
-import { consultationScope } from "@/components/Parts/consultationEntries"
+import { consultationScope, hasFeatureFilters } from "@/components/Parts/consultationEntries"
 import { validatePartSearch } from "@/components/Parts/measurementSelection"
 import { PartCadViewer } from "@/components/Parts/PartCadViewer"
 import { guessFileKind, savedFiles } from "@/components/Parts/pieceFileDrafts"
@@ -42,12 +42,12 @@ function PartFile() {
   const attachment = savedFiles(detail.data).find(
     (item) => item.file_id === fileId,
   )
+  const needsEvidence = !attachment || (attachment.kind === "drawing" && hasFeatureFilters(search))
   const result = useQuery({
     queryKey: ["part-evidence", partId, search.revision, search.snapshot, ""],
     enabled:
       detail.isSuccess &&
-      !isFolderAttachment(attachment?.kind) &&
-      attachment?.kind !== "part",
+      needsEvidence,
     queryFn: () =>
       EvidenceService.readPartEvidence({
         partId,
@@ -77,9 +77,9 @@ function PartFile() {
       />
     )
   }
-  if (attachment?.kind !== "part" && result.isPending)
+  if (!attachment && result.isPending)
     return <p>Cargando documento…</p>
-  if (attachment?.kind !== "part" && result.error)
+  if (!attachment && result.error)
     return <p role="alert">{fileErrorMessage(result.error)}</p>
   if (!file) return <p>Documento no encontrado en esta pieza.</p>
   const { viewer, action } = fileAction(file)

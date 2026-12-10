@@ -16,13 +16,16 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlmodel import Session, select
 
-from app.cad_covers import validate_cover
+from app.cad_covers import design_steps, validate_cover
+from app.core.config import settings
 from app.evidence import job_id
 from app.file_sources import document_cache_key
 from app.knowledge_models import EvidenceJob
 from app.models import (
     Feature,
     FeatureAsset,
+    FeatureAssetPublic,
+    PartPublic,
     FeatureCover3D,
     FeatureDetail,
     FeaturePartCoverChange,
@@ -226,11 +229,31 @@ def feature_detail(session: Session, feature: Feature) -> FeatureDetail:
         _part_cover(session, uuid.UUID(part_id), links.get(uuid.UUID(part_id)), cache)
         for part_id in order
     ]
+    primary_assets = []
+    for part in feature.parts:
+        if settings.ASSETS_FOLDER_LAYOUT == "structured":
+            files = [attachment.file for attachment in design_steps(session, part)]
+        else:
+            cad = primary_files(session, part.id).get("part")
+            files = [FilePublic.model_validate(cad)] if cad else []
+        for file in files:
+            if not file.filename.lower().endswith((".step", ".stp")):
+                continue
+            linked = next((a for a in feature.assets if a.kind == "part"
+                           and a.part_id == part.id and a.file_id == file.id), None)
+            primary_assets.append(FeatureAssetPublic(
+                id=linked.id if linked else file.id, kind="part", name=file.filename, feature_id=feature.id,
+                part=PartPublic.model_validate(part), file=file,
+            ))
+    if settings.ASSETS_FOLDER_LAYOUT != "structured":
+        known = {a.id for a in primary_assets}
+        primary_assets.extend(FeatureAssetPublic.model_validate(a) for a in feature.assets if a.id not in known)
     return FeatureDetail.model_validate(
         feature,
         update={
             **_card(session, feature, order, links, cache),
             "part_covers": covers,
+            "cover_assets": primary_assets,
         },
     )
 

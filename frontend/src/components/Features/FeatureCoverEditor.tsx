@@ -17,7 +17,7 @@ import { useFeaturePreview } from "@/hooks/useFeaturePreview"
 import { CadCoverEditor } from "./CadCoverEditor"
 import { COVER_SIZE, CoverButton, RetryCoverButton } from "./CoverButton"
 import { COVER_EDITOR_ROWS, CoverDialog } from "./CoverDialog"
-import { CAD_COVER_BACKGROUND } from "./cadCover"
+import { CAD_COVER_BACKGROUND, coverAssets } from "./cadCover"
 import { ASSET_KIND_LABELS } from "./constants"
 import {
   type CoverDraft,
@@ -124,16 +124,23 @@ export function FeatureCoverEditor({
           }}
         >
           <DialogHeader className="flex-row items-center gap-2 pr-8">
-            <DialogTitle className="min-w-0 flex-1">Editar portada</DialogTitle>
-            {slide && (
-              <PieceStepper
-                code={coverPieceLabel(feature, slide)}
-                position={
-                  many ? `${current + 1} / ${slides.length}` : undefined
-                }
-                disabled={busy}
-                onStep={many ? go : undefined}
-              />
+            <DialogTitle className="min-w-0 flex-1 text-left">
+              {slide ? `Editar portada · ${slide.part.code}` : "Editar portada"}
+            </DialogTitle>
+            {many && (
+              <nav aria-label="Cambiar de pieza" className="flex shrink-0 items-center gap-1">
+                <Button type="button" variant="outline" size="icon" className="size-8"
+                  aria-label="Pieza anterior" disabled={busy} onClick={() => go(-1)}>
+                  <ChevronLeft />
+                </Button>
+                <Button type="button" variant="outline" size="icon" className="size-8"
+                  aria-label="Pieza siguiente" disabled={busy} onClick={() => go(1)}>
+                  <ChevronRight />
+                </Button>
+                <span className="ml-1 whitespace-nowrap text-sm tabular-nums text-muted-foreground">
+                  {current + 1} de {slides.length}
+                </span>
+              </nav>
             )}
           </DialogHeader>
           {preview.review && <p role="status" className="text-sm">Revisa las caras marcadas de este feature en el CAD actual.</p>}
@@ -171,62 +178,6 @@ export function FeatureCoverEditor({
   )
 }
 
-/** `‹ 3212 3 / 24 ›`: the piece being edited and how to move to another. */
-function PieceStepper({
-  code,
-  position,
-  disabled,
-  onStep,
-}: {
-  code: string
-  position?: string
-  disabled: boolean
-  onStep?: (delta: number) => void
-}) {
-  return (
-    <div className="flex min-w-0 max-w-[72%] items-center gap-1 text-sm">
-      {onStep && (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="size-8"
-          aria-label="Pieza anterior"
-          title="Pieza anterior"
-          disabled={disabled}
-          onClick={() => onStep(-1)}
-        >
-          <ChevronLeft className="size-4" />
-        </Button>
-      )}
-      <span className="flex min-w-0 items-center px-1">
-        <span className="truncate font-mono" title={code}>
-          {code}
-        </span>
-        {position && (
-          <span className="ml-2 shrink-0 tabular-nums text-muted-foreground">
-            {position}
-          </span>
-        )}
-      </span>
-      {onStep && (
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="size-8"
-          aria-label="Pieza siguiente"
-          title="Pieza siguiente"
-          disabled={disabled}
-          onClick={() => onStep(1)}
-        >
-          <ChevronRight className="size-4" />
-        </Button>
-      )}
-    </div>
-  )
-}
-
 /** Mount once per piece and opening: cancelling never changes the form's drafts. */
 function CoverEditorDraft({
   feature,
@@ -250,8 +201,10 @@ function CoverEditorDraft({
   setBusy: (busy: boolean) => void
   close: () => void
 }) {
-  const [tab, setTab] = useState(cover ? "cad" : "image")
-  const [cadVisited, setCadVisited] = useState(Boolean(cover))
+  const hasCad = coverAssets(feature).some((asset) => asset.part?.id === partId)
+  const startWithCad = Boolean(cover || (hasCad && !initialImage))
+  const [tab, setTab] = useState(startWithCad ? "cad" : "image")
+  const [cadVisited, setCadVisited] = useState(startWithCad)
   const [image, setImage] = useState(initialImage)
   const [imageChanged, setImageChanged] = useState(false)
   const [upload, setUpload] = useState({ pending: false, error: false })
@@ -269,6 +222,7 @@ function CoverEditorDraft({
         if (next === "cad") setCadVisited(true)
       }}
     >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <TabsList aria-label="Origen de la portada">
         <TabsTrigger value="image" disabled={busy}>
           <ImageIcon />
@@ -279,6 +233,8 @@ function CoverEditorDraft({
           {ASSET_KIND_LABELS.part}
         </TabsTrigger>
       </TabsList>
+      {tab === "image" && <span className="text-xs text-muted-foreground">Arrastra, pega (Ctrl+V) o haz clic para elegir</span>}
+      </div>
       <TabsContent value="image" className={COVER_EDITOR_ROWS}>
         <FileUpload
           value={image}

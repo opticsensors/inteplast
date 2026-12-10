@@ -1467,6 +1467,7 @@ export const FeatureCreateSchema = {
 
 export const FeatureDetailSchema = {
     properties: {
+        cover_assets: { type: 'array', items: { '$ref': '#/components/schemas/FeatureAssetPublic' }, title: 'Cover Assets', default: [] },
         name: {
             type: 'string',
             maxLength: 255,

@@ -320,6 +320,7 @@ export type FeatureCreate = {
 };
 
 export type FeatureDetail = {
+    cover_assets?: Array<FeatureAssetPublic>;
     name: string;
     description?: (string | null);
     color?: string;

@@ -43,8 +43,8 @@ export function CadCoverEditor({
   // The open canvas already has the camera and faces that Aplicar just captured.
   // Read the latest draft when opening a CAD, not when writing that draft back.
   const [view, setView] = useState(() => ({
-    assetId: initial?.asset_id ?? assets[0]?.id ?? "",
-    initial,
+    assetId: assets.find((item) => item.id === initial?.asset_id)?.id ?? assets[0]?.id ?? "",
+    initial: assets.some((item) => item.id === initial?.asset_id) ? initial : null,
   }))
   const [ready, setReady] = useState(false)
   const [count, setCount] = useState(0)

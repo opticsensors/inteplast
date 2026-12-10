@@ -672,7 +672,8 @@ for (const mobile of [false, true]) {
     }
     assert.ok(Math.abs(cadSquare.x - imageSquare.x) < 1)
     assert.ok(Math.abs(cadSquare.width - imageSquare.width) < 1)
-    assert.ok(cadSquare.height > imageSquare.height)
+    if (!mobile) assert.ok(Math.abs(cadSquare.height - imageSquare.height) < 1)
+    else assert.ok(imageSquare.height >= cadSquare.height - 32)
     const cadBottom = cadSquare.y + cadSquare.height
     const imageBottom = imageSquare.y + imageSquare.height
     assert.ok(Math.abs(cadBottom - imageBottom) < 1)

@@ -4,7 +4,7 @@ import { DialogContent } from "@/components/ui/dialog"
 
 // Each editor tab gives the viewport all space between its toolbar and footer.
 export const COVER_EDITOR_ROWS =
-  "grid h-full min-h-0 grid-rows-[2.25rem_minmax(0,1fr)_auto] gap-3 data-[state=inactive]:hidden"
+  "grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3 data-[state=inactive]:hidden"
 
 export function CoverDialog({
   ...props

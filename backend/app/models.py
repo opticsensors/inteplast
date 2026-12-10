@@ -777,6 +777,7 @@ class FeaturePublic(FeatureBase):
 
 # Lo que se pinta en la modal de detalle
 class FeatureDetail(FeaturePublic):
+    cover_assets: list[FeatureAssetPublic] = []
     notes: list[FeatureNotePublic] = []
     # One per piece, in the order of the piece list.
     part_covers: list[FeaturePartCoverPublic] = []

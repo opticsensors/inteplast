@@ -57,9 +57,6 @@ export default function PdfViewer({
   const [pageNumber, setPageNumber] = useState(1)
   const thumbnail = useDrawingThumbnail(file, pageNumber)
   const correction = thumbnail.data?.rotation ?? 0
-  const waitingForRotation =
-    thumbnail.isPending ||
-    (!thumbnail.isError && thumbnail.data?.state === "busy")
   const [ready, setReady] = useState(false)
   const [error, setError] = useState("")
 
@@ -72,6 +69,7 @@ export default function PdfViewer({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Relinking a file changes its bytes without changing its ID.
   useEffect(() => {
+    setError("")
     setPdf(null)
     setPageNumber(focusRef.current?.page ?? 1)
     setReady(false)
@@ -86,6 +84,7 @@ export default function PdfViewer({
         loading = getDocument({
           url: absoluteFileUrl(access.url),
           useWasm: false,
+          canvasMaxAreaInBytes: 64 * 1024 * 1024,
         })
         const document = await loading.promise
         if (active) setPdf(document)
@@ -104,7 +103,7 @@ export default function PdfViewer({
     const surface = surfaceRef.current
     const canvas = sheetRef.current
     setReady(false)
-    if (!pdf || !surface || !canvas || waitingForRotation) return
+    if (!pdf || !surface || !canvas) return
     let active = true
     let cleanup = () => {}
     let rendering: RenderTask | undefined
@@ -121,6 +120,8 @@ export default function PdfViewer({
         let viewportWidth = surface.clientWidth
         let viewportHeight = surface.clientHeight
         let fitted = true
+        let paintedScale = 0
+        let requestedScale = 0
         let renderSequence = 0
         let pointer: { id: number; x: number; y: number } | null = null
         canvas.style.width = `${base.width}px`
@@ -133,13 +134,17 @@ export default function PdfViewer({
           )
         // Keep the current image during rendering. Cap the backing canvas, not the zoom.
         const render = async () => {
-          const sequence = ++renderSequence
-          rendering?.cancel()
           const scale = Math.min(
             view.scale * Math.min(window.devicePixelRatio || 1, 2),
             Math.sqrt(16_000_000 / (base.width * base.height)),
             8192 / Math.max(base.width, base.height),
           )
+          // The CSS transform provides instant zoom. Reuse higher-resolution pixels
+          // when zooming out, and avoid restarting a render at the same resolution.
+          if (scale <= paintedScale * 1.1 || (requestedScale && scale <= requestedScale)) return
+          const sequence = ++renderSequence
+          requestedScale = scale
+          rendering?.cancel()
           const viewport = page.getViewport({ scale, rotation })
           const buffer = document.createElement("canvas")
           buffer.width = Math.ceil(viewport.width)
@@ -151,6 +156,7 @@ export default function PdfViewer({
             canvas.width = buffer.width
             canvas.height = buffer.height
             canvas.getContext("2d")?.drawImage(buffer, 0, 0)
+            paintedScale = scale
             setReady(true)
           } catch (failure) {
             if (
@@ -163,6 +169,9 @@ export default function PdfViewer({
             ) {
               setError(fileErrorMessage(failure))
             }
+          } finally {
+            if (sequence === renderSequence) requestedScale = 0
+            buffer.width = buffer.height = 0
           }
         }
         const apply = (next: View, redraw = false) => {
@@ -180,7 +189,8 @@ export default function PdfViewer({
           }
           if (redraw) {
             clearTimeout(timer)
-            timer = setTimeout(() => void render(), 120)
+            if (paintedScale || requestedScale) timer = setTimeout(() => void render(), 180)
+            else void render()
           }
         }
         const fit = () => {
@@ -377,7 +387,7 @@ export default function PdfViewer({
       cleanup()
       actions.current = { fit: () => {}, zoom: () => {}, focus: () => {} }
     }
-  }, [pdf, pageNumber, correction, waitingForRotation])
+  }, [pdf, pageNumber, correction])
 
   return (
     <div className="relative h-[75vh] w-full overflow-hidden rounded-lg border bg-muted/30">
@@ -407,6 +417,10 @@ export default function PdfViewer({
           )}
         </div>
       </div>
+      {!ready && !error && thumbnail.data?.url && (
+        <img src={absoluteFileUrl(thumbnail.data.url)} alt="" aria-hidden="true"
+          className="pointer-events-none absolute inset-0 size-full object-contain p-4" />
+      )}
       {!ready && !error && (
         <output className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
           Cargando plano…

@@ -137,7 +137,7 @@ export function FileUpload({
         className={cn(
           "relative",
           coverLayout &&
-            "row-span-2 grid min-h-0 grid-rows-[2.25rem_minmax(0,1fr)] gap-3",
+            "min-h-0",
           className,
         )}
       >
@@ -154,7 +154,6 @@ export function FileUpload({
             "flex size-28 items-center justify-center overflow-hidden rounded-md border-2 border-dashed transition-colors",
             isDragging ? "border-primary bg-accent" : "border-input",
             "hover:border-primary hover:bg-accent/50",
-            coverLayout && "row-start-2",
             boxClassName,
           )}
         >
@@ -188,7 +187,7 @@ export function FileUpload({
             className={cn(
               "absolute size-6 rounded-full",
               coverLayout
-                ? "right-2 top-[calc(3rem+0.5rem)]"
+                ? "right-2 top-2"
                 : imagePrompt
                   ? "right-2 top-2"
                   : "-top-2 -right-2",
@@ -200,7 +199,7 @@ export function FileUpload({
           </Button>
         )}
         {input}
-        {!imagePrompt && (
+        {!imagePrompt && !coverLayout && (
           <p
             className={cn(
               "text-center text-xs text-muted-foreground",
