@@ -112,7 +112,7 @@ export function CotaSearch({
                   index === current && "bg-accent",
                 )}
               >
-                <span className="shrink-0 font-medium">{entry.id}</span>
+                <span className="shrink-0 font-medium">{entry.numbers.map(number => number.split(":").pop()).join("/") || entry.id}</span>
                 <span className="truncate text-muted-foreground">
                   {entry.title}
                 </span>

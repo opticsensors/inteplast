@@ -13,7 +13,7 @@ import { AttachmentDetail } from "@/components/Parts/AttachmentGallery"
 import { consultationScope, hasFeatureFilters } from "@/components/Parts/consultationEntries"
 import { validatePartSearch } from "@/components/Parts/measurementSelection"
 import { PartCadViewer } from "@/components/Parts/PartCadViewer"
-import { guessFileKind, savedFiles } from "@/components/Parts/pieceFileDrafts"
+import { FILE_LABELS, guessFileKind, savedFiles } from "@/components/Parts/pieceFileDrafts"
 import { fileErrorMessage, useFileAccess } from "@/hooks/useFileAccess"
 
 const ModelViewer = lazy(() => import("@/components/Features/ModelViewer"))
@@ -39,10 +39,14 @@ function PartFile() {
     queryKey: ["parts", "detail", partId],
     queryFn: () => CatalogService.readPartDetail({ partId }),
   })
-  const attachment = savedFiles(detail.data).find(
-    (item) => item.file_id === fileId,
+  const slot = fileId === "drawing" || fileId === "part" ? fileId : undefined
+  const component = detail.data?.components?.find(c => c.key === search.componente)
+  const attachment = savedFiles(detail.data).find(item =>
+    slot ? item.kind === slot && component?.files?.some(f =>
+      detail.data?.part.folder_path + "/" + f.path === item.originalPath
+    ) : item.file_id === fileId,
   )
-  const needsEvidence = !attachment || (attachment.kind === "drawing" && hasFeatureFilters(search))
+  const needsEvidence = (!slot && !attachment) || (attachment?.kind === "drawing" && hasFeatureFilters(search))
   const result = useQuery({
     queryKey: ["part-evidence", partId, search.revision, search.snapshot, ""],
     enabled:
@@ -66,6 +70,15 @@ function PartFile() {
   )
   if (detail.isPending) return <p>Cargando documento…</p>
   if (detail.error) return <p role="alert">{fileErrorMessage(detail.error)}</p>
+  if (slot && !attachment) return (
+    <div className="space-y-5">
+      <AttachmentHeader kind={slot} partId={partId} context={partLabel(detail.data.part)}
+        title={component ? `${FILE_LABELS[slot]} (${component.name})` : FILE_LABELS[slot]}>
+        <EditAttachmentLink partId={partId} />
+      </AttachmentHeader>
+      <p role="status" className="rounded-lg border p-6 text-muted-foreground">Archivo no encontrado.</p>
+    </div>
+  )
   if (file && isFolderAttachment(kind)) {
     return (
       <AttachmentDetail

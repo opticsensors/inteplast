@@ -832,6 +832,7 @@ export type PartDeletionScope = {
 };
 
 export type PartDetailPublic = {
+    components?: Array<ComponentDefinition>;
     part: PartCardPublic;
     features: Array<FeaturePublic>;
     references: Array<PartReferencePublic>;
@@ -1486,6 +1487,7 @@ export type FeaturesDeleteFeatureAssetData = {
 export type FeaturesDeleteFeatureAssetResponse = (Message);
 
 export type FilesReadAttachmentGalleryData = {
+    component?: string;
     fileId?: (string | null);
     kind: 'mold' | 'moldflow' | 'scan';
     partId?: (string | null);
@@ -1494,6 +1496,7 @@ export type FilesReadAttachmentGalleryData = {
 export type FilesReadAttachmentGalleryResponse = (Array<FilePublic>);
 
 export type FilesUpdateAttachmentGalleryData = {
+    component?: string;
     fileId?: (string | null);
     kind: 'mold' | 'moldflow' | 'scan';
     partId?: (string | null);

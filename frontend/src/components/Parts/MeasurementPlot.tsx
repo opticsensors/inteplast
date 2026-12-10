@@ -132,7 +132,11 @@ export function MeasurementPlot({
     }
   }, [])
   const names = [...new Set(lines.map((line) => line.name))]
-  const color = (name: string) => colors[names.indexOf(name) % colors.length]
+  const color = (name: string) => {
+    const cavity = /^(?:c(?:av(?:idad)?)?[.\s]*)?(\d+)$/i.exec(name)
+    const index = cavity ? Math.max(0, Number(cavity[1]) - 1) : names.indexOf(name)
+    return colors[index] ?? `hsl(${((index - colors.length) * 137.508 + 147) % 360} 65% ${38 + (index % 3) * 5}%)`
+  }
   const shown = lines.filter((line) => visible.includes(line.name))
   const points = shown
     .flatMap((line) => line.points)

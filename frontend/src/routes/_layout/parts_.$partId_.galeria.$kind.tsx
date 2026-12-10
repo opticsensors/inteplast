@@ -9,9 +9,11 @@ import { fileErrorMessage } from "@/hooks/useFileAccess"
 
 export const Route = createFileRoute("/_layout/parts_/$partId_/galeria/$kind")({
   component: GalleryPage,
+  validateSearch: (s: Record<string, unknown>): { componente?: string } => ({ componente: typeof s.componente === "string" ? s.componente : undefined }),
 })
 
 function GalleryPage() {
+  const { componente } = Route.useSearch()
   const { partId, kind } = Route.useParams()
   const part = useQuery({
     queryKey: ["parts", "detail", partId],
@@ -20,10 +22,13 @@ function GalleryPage() {
   if (part.isPending) return <p>Cargando pieza…</p>
   if (part.error) return <p role="alert">{fileErrorMessage(part.error)}</p>
   if (!isFolderAttachment(kind)) return <p>Galería no encontrada.</p>
-  const files = savedFiles(part.data).filter((f) => f.kind === kind)
+  const component = part.data.components?.find(c => c.key === componente)
+  if (componente && !component) return <p>Componente no encontrado.</p>
+  const files = savedFiles(part.data).filter(f => f.kind === kind && (!component || component.files?.some(a => part.data.part.folder_path + "/" + a.path === f.originalPath)))
   return (
     <AttachmentDetail
-      key={partId + kind}
+      key={partId + kind + (componente ?? "")}
+      component={componente}
       partId={partId}
       kind={kind}
       context={partLabel(part.data.part)}

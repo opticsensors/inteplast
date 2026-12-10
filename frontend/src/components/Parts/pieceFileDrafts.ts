@@ -74,7 +74,7 @@ export function discoveredFiles(folder: FolderDiscovery): FileDraft[] {
       // Keep additional attachments when the folder proposal includes them.
       // An existing piece already records the user's selection, including removals.
       const includeAll = kind === "drawing" || include_candidates
-      if (!path && (!includeAll || folder.existing_part)) return []
+      if (!path && (!includeAll || (folder.existing_part && !include_candidates))) return []
       const choices =
         includeAll
           ? [

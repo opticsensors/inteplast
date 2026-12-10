@@ -65,6 +65,10 @@ def read_reference(
             raise UnsupportedWorkbook(f"{name}: cabecera de informe v1 incompleta")
         src = str(g[1][1]) if len(g[1]) > 1 else ""
         tab = str(g[2][1]) if len(g[2]) > 1 else name
+        component = str(g[2][3]).strip().upper() if len(g[2]) > 3 and g[2][2] == "Componente" else ""
+        if component and not re.fullmatch(r"[A-Z][A-Z0-9_-]{0,23}", component):
+            raise UnsupportedWorkbook(f"{name}: identificador de componente incorrecto")
+        drawing = str(g[2][5]).strip() if len(g[2]) > 5 and g[2][4] == "Plano" else ""
         archive_path = ""
         if src:
             path = PurePosixPath(src)
@@ -208,6 +212,7 @@ def read_reference(
                         _revision=revision or "sin-revision",
                         _report=True,
                         _reference=True,
+                        **({"declared_component": component, "component_drawing": drawing} if component else {}),
                         **(
                             {
                                 "report_origin": {

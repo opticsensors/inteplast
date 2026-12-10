@@ -51,3 +51,19 @@ La hoja INFORME identifica el libro oficial. Las hojas de medición declaran las
 En la 3174 se conserva el SET para distinguir lecturas de una misma cota. En la 3226 se conservan 44 valores sin identificador de cota. Se pueden consultar y rastrear hasta su origen, pero atribuirlos a una cota específica exigiría nueva evidencia. Las inferencias se distinguen de los datos identificados.
 
 El valor predeterminado de `METROLOGY_REFERENCE_ONLY` es `true`. La configuración de empresa activa expresamente este modo y la estructura de carpetas reestructurada. El lector carga el formato oficial y excluye versiones anteriores y soportes. La migración conserva rutas, huellas digitales y recuentos en el [manifiesto local](../conocimiento/datos/metrologia-oficial-2026-12-09/manifiesto.json). El [estudio de los soportes](../conocimiento/datos/metrologia-oficial-2026-12-09/soportes.json) contiene las comparaciones de origen. La comprobación de migración verifica que el nuevo formato permite recuperar los valores y estados trasladados. La validación dimensional de los valores de origen es independiente.
+
+## Informes con varios componentes · validación local de la 3288
+
+Se mantiene un libro oficial por variante y muestreo. Cada tabla DR sigue las columnas de la 3051. En la fila 3, junto a la hoja de origen, C3/D3 contienen «Componente» y su clave; E3/F3 pueden indicar «Plano» y la referencia de dibujo. Estas etiquetas corresponden a toda la hoja. Las cotas conservan el número original y la importación las distingue por componente y revisión. Una pieza sin estas etiquetas conserva la lectura ordinaria.
+
+En los originales de los muestreos 01–04 de la 3288, la fila 14 de las hojas identifica BSG-296-01 (BASE) y BSG-296-02 (TAPA). La referencia BSG-296-00 de la cabecera es del conjunto. La herramienta `prototypes/data-explorer/metrologia/informes_componentes.py` recupera las tablas ausentes del archivo de versiones anteriores y conserva las tablas activas de TAPA, incluidos sus estados. Antes de sustituir cada libro comprueba los datos por hoja, celda original, número de cota, cavidad y valor. Guarda copias de los libros previos fuera de la carpeta de ingesta.
+
+| Muestreo | Lecturas BASE | Lecturas TAPA |
+|---|---:|---:|
+| 01 | 5.120 | 3.478 |
+| 02 | 5.023 | 3.016 |
+| 03 | 5.023 | 3.083 |
+| 04 | 5.023 | 3.118 |
+| **Total en la web local** | **20.189** | **12.695** |
+
+En la revisión 1.0, el buscador ofrece 138 cotas de BASE y 117 de TAPA. Los dos STEP y el plano activo de TAPA se asocian mediante el nombre del componente o la referencia del dibujo. El plano de BASE permanece en «Pendientes de confirmar». La entrada de BASE abre la página del plano, donde figura «Archivo no encontrado». Molde tiene una galería por pieza con acceso a su carpeta. Pieza real conserva sus entradas por componente.

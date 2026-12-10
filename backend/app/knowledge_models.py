@@ -43,7 +43,7 @@ class PendingCharacteristic(SQLModel, table=True):
 class AttachmentPhoto(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint("(part_id IS NULL) <> (file_id IS NULL)"),
-        UniqueConstraint("part_id", "kind", "position"),
+        UniqueConstraint("part_id", "kind", "component", "position"),
         UniqueConstraint("file_id", "kind", "position"),
     )
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
@@ -54,6 +54,7 @@ class AttachmentPhoto(SQLModel, table=True):
         default=None, foreign_key="storedfile.id", ondelete="CASCADE"
     )
     kind: str = Field(max_length=16)
+    component: str = Field(default="", max_length=24)
     position: int
     image_id: uuid.UUID = Field(
         foreign_key="storedfile.id", ondelete="CASCADE", index=True

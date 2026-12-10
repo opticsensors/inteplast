@@ -73,17 +73,19 @@ export function AttachmentDetail({
   file,
   context,
   sourcePicker,
+  component,
 }: {
   kind: AttachmentKind
   partId?: string
   file?: FilePublic | null
   context?: string
+  component?: string
   sourcePicker?: ReactNode
 }) {
   const fileId = file?.id
   const client = useQueryClient()
-  const key = ["attachment-gallery", kind, partId || fileId]
-  const params = { kind, partId, fileId }
+  const key = ["attachment-gallery", kind, partId || fileId, component]
+  const params = { kind, partId, fileId, component }
   const saved = useQuery({
     queryKey: key,
     queryFn: () => FilesService.readAttachmentGallery(params),
@@ -190,7 +192,7 @@ export function AttachmentDetail({
         partId={partId}
         file={file}
         context={context}
-        title={galleryLabels[kind]}
+        title={component ? `${galleryLabels[kind]} (${component})` : galleryLabels[kind]}
       >
         {editing && draft ? (
           <>

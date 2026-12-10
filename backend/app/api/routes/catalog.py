@@ -77,7 +77,11 @@ class PartReferencePublic(BaseModel):
     file: FilePublic
 
 
+from app.component_models import ComponentDefinition
+
+
 class PartDetailPublic(BaseModel):
+    components: list[ComponentDefinition] = []
     part: PartCardPublic
     features: list[FeaturePublic]
     references: list[PartReferencePublic]
@@ -357,6 +361,7 @@ def read_part_detail(
         session=session, part_id=part_id, limit=10000
     )
     return PartDetailPublic(
+        components=part.components,
         part=part_card(session, part, count),
         files=read_files(session, part),
         features=features_public(session, features),

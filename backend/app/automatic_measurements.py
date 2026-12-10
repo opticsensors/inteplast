@@ -328,12 +328,12 @@ def collect(
             continue
         if structured:
             reports[context["sample"]].append(relative)
-        if components:
+        if components or any(r.get("declared_component") for r in rows):
             assigned = []
             for row in rows:
                 origin = row.get("report_origin", {})
-                component = assigned_component(components, relative, row.get("_sheet", "")) or assigned_component(
-                    components, origin.get("path", relative), origin.get("sheet", row.get("_sheet", ""))
+                component = row.get("declared_component") or assigned_component(components or [], relative, row.get("_sheet", "")) or assigned_component(
+                    components or [], origin.get("path", relative), origin.get("sheet", row.get("_sheet", ""))
                 )
                 if not component:
                     if file_issues is not None:
@@ -559,6 +559,16 @@ def refresh(
         file_issues=used_files,
         components=part.components,
     )
+    declarations = {
+        (r["declared_component"], r["source"]["locator"].rsplit("!", 1)[0], r.get("component_drawing", ""), rev)
+        for (rev, _, _), readings in groups.items() for r in readings if r.get("declared_component")
+    }
+    if declarations:
+        from app.component_models import merge_report_components
+        from app.part_files import read_files
+
+        part.components = merge_report_components(part, declarations, read_files(session, part))
+        session.add(part)
     history = measurement_imports.imported(session, part.id, include_rows=False)
     active = {(b.revision, b.sample, b.cavity): b for b in history if not b.baseline}
     # Empty snapshots retire observations removed from the current source files.

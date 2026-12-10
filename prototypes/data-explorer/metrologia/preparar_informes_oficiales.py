@@ -256,7 +256,7 @@ def repeated_flags(groups):
     return found
 
 
-def write_book(target, piece, variant, sample, paths, section, repeated):
+def write_book(target, piece, variant, sample, paths, section, repeated, *, component_sheets=None):
     book = xlsxwriter.Workbook(
         target,
         {
@@ -301,7 +301,7 @@ def write_book(target, piece, variant, sample, paths, section, repeated):
         sheets = workbook(p)
         tables = source_tables(sheets)
         ctx = contexts(tables)
-        doc_revision, rows = report_rows(sheets, part_code=piece)
+        doc_revision, rows = report_rows(sheets, part_code=piece, component_sheets=component_sheets)
         known = {(r["_sheet"], r["_cell"]) for r in rows}
         rows.extend(supplement(tables, known, sheets.audit, piece))
         grids = dict(sheets)

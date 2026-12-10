@@ -71,3 +71,37 @@ def assigned_component(
         or any(f["path"] == path for f in c.get("files", []))
     }
     return next(iter(matches)) if len(matches) == 1 else ""
+
+
+def merge_report_components(part, declarations, attachments):
+    """Match declared drawing references and component names in active attachments."""
+    from copy import deepcopy
+    from pathlib import PurePosixPath
+    import re
+
+    def tokens(value):
+        return [str(int(t)) if t.isdigit() else t for t in re.findall(r"[A-Z]+|[0-9]+", value.upper())]
+
+    def contains(text, label):
+        words, target = tokens(text), tokens(label)
+        return bool(target) and any(words[i:i + len(target)] == target for i in range(len(words)))
+
+    definitions = {d["key"]: deepcopy(d) for d in part.components}
+    candidates = {}
+    for key, sheet, drawing, revision in sorted(declarations):
+        definition = definitions.setdefault(key, {"key": key, "name": key, "sheets": [], "files": []})
+        if sheet not in definition["sheets"]:
+            definition["sheets"].append(sheet)
+        for file in attachments:
+            if not file.path or not file.path.startswith(part.folder_path + "/"):
+                continue
+            path = PurePosixPath(file.path).relative_to(part.folder_path).as_posix()
+            label = drawing if file.kind == "drawing" else key
+            if contains(PurePosixPath(path).stem, label):
+                candidates.setdefault(path, set()).add((key, revision if file.kind == "drawing" else ""))
+    assigned = {f["path"] for d in definitions.values() for f in d["files"]}
+    for path, matches in candidates.items():
+        if len(matches) == 1 and path not in assigned and "file:" + path not in part.component_unassigned:
+            key, revision = next(iter(matches))
+            definitions[key]["files"].append({"path": path, "revision": revision})
+    return list(definitions.values())

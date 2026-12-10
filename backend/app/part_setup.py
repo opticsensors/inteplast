@@ -214,7 +214,7 @@ def references(session: Session, part_id: uuid.UUID) -> dict[str, StoredFile]:
 
 
 def reference_candidates(
-    folder_path: str, *, design_paths: set[str] | None = None,
+    folder_path: str, *, design_paths: set[str] | None = None, multiple_components: bool = False,
 ) -> tuple[dict[str, list[ReferenceCandidate]], list[str], set[str]]:
     """Read-only discovery, also used by the offline ingestion check.
 
@@ -261,7 +261,7 @@ def reference_candidates(
                         size=checked.size or 0,
                     )
                 )
-        if len(candidates["drawing"]) > 1:
+        if len(candidates["drawing"]) > 1 and not multiple_components:
             notices.append(
                 "Hay varios PDF en el primer nivel de Diseño: "
                 + ", ".join(c.path for c in candidates["drawing"])
@@ -441,8 +441,11 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
             folder_path = canonical
             root = source_item(folder_path, directory=True)
     design_paths: set[str] = set()
-    candidates, notices, icp_folders = reference_candidates(folder_path, design_paths=design_paths)
     part = session.exec(select(Part).where(Part.folder_path == folder_path)).first()
+    multiple_components = bool(part and len(part.components) >= 2)
+    candidates, notices, icp_folders = reference_candidates(
+        folder_path, design_paths=design_paths, multiple_components=multiple_components
+    )
     current = primary_files(session, part.id) if part else {}
     chosen = reference_choices(session, part.id) if part else {}
     structured = settings.ASSETS_FOLDER_LAYOUT == "structured"
@@ -498,7 +501,7 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
                 else None,
                 candidates=choices,
                 include_candidates=settings.ASSETS_FOLDER_LAYOUT == "structured"
-                and kind in {"part", "scan"},
+                and (kind in {"part", "scan"} or (kind == "drawing" and multiple_components)),
             )
         )
         if choices and not selected and not existing and kind not in chosen:

@@ -836,11 +836,13 @@ function PartPage({
               editing
                 ? shownFiles.length
                 : shownFiles.filter((file) => !isFolderAttachment(file.kind))
-                    .length + Object.keys(galleryLabels).length
+                    .length + Object.keys(galleryLabels).length + ((data?.components?.length ?? 0) >= 2
+                      ? (data!.components!.length - 1) + data!.components!.reduce((n,c) => n + (["part","drawing"] as const).filter(kind => !shownFiles.some(f => f.kind === kind && c.files?.some(a => folder + "/" + a.path === (f.path ?? f.originalPath)))).length, 0) : 0)
             }
             icon={<Files className="size-5 shrink-0 text-muted-foreground" />}
           >
             <PartFiles
+              components={data?.components}
               files={shownFiles}
               folder={folder}
               partId={part?.id}

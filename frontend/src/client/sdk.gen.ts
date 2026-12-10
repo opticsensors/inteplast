@@ -1207,6 +1207,7 @@ export class FilesService {
             method: 'GET',
             url: '/api/v1/files/attachment-gallery',
             query: {
+                component: data.component,
                 kind: data.kind,
                 part_id: data.partId,
                 file_id: data.fileId
@@ -1232,6 +1233,7 @@ export class FilesService {
             method: 'PUT',
             url: '/api/v1/files/attachment-gallery',
             query: {
+                component: data.component,
                 kind: data.kind,
                 part_id: data.partId,
                 file_id: data.fileId

@@ -114,17 +114,20 @@ def read_part_evidence(
         PartCorrectionText.part_id == part_id,
         PartCorrectionText.revision == study.payload.get("measurement_revision"),
     )
-    if cota is not None:
+    if cota:
         entry_ids = [
             entry["id"]
             for entry in study.payload.get("catalog", {}).get("entries", [])
             if cota == entry["id"] or cota in entry["numbers"]
         ]
-        texts = texts.where(col(PartCorrectionText.cota).in_(entry_ids))
+        texts = texts.where(col(PartCorrectionText.cota).in_([cota, *entry_ids]))
+    from app.knowledge_models import PartFile
+
     ids = (
         select(FeatureAsset.file_id)
         .where(FeatureAsset.part_id == part_id)
         .union(
+            select(PartFile.file_id).where(PartFile.part_id == part_id, PartFile.kind == "drawing"),
             select(PartDocument.file_id).where(
                 PartDocument.part_id == part_id, PartDocument.kind != "derived"
             )
@@ -136,7 +139,7 @@ def read_part_evidence(
         .order_by(StoredFile.filename)
     ).all()
     return PartEvidencePublic(
-        correction_texts=list(session.exec(texts).all()) if cota != "" else [],
+        correction_texts=list(session.exec(texts).all()),
         components=[ComponentDefinition.model_validate(c) for c in part.components],
         part=PartPublic.model_validate(part),
         features=part_features(session, [part_id])[part_id],

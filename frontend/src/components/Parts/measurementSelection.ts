@@ -5,6 +5,7 @@ export type PartSearch = {
   editar?: true
   /** Recién creada con «Varios componentes»: abrir Componentes y leer al cerrar. */
   componentes?: true
+  componente?: string
   q?: string
   cota?: string
   revision?: string
@@ -41,6 +42,7 @@ export function validatePartSearch(
       search.componentes === true || search.componentes === "true"
         ? true
         : undefined,
+    componente: text(search.componente),
     q: typeof search.q === "string" ? search.q : text(search.q),
     cota: text(search.cota) ?? text(search.caso),
     revision: text(search.revision),
@@ -223,7 +225,7 @@ export function findEntries(entries: Entry[], query: string) {
   return entries
     .filter((entry) =>
       number
-        ? entry.numbers.some((code) => matchesCotaPrefix(code, needle))
+        ? entry.numbers.some((code) => matchesCotaPrefix(code.split(":").pop()!, needle))
         : `${entry.id} ${entry.title}`.toUpperCase().includes(needle),
     )
     .sort((a, b) =>

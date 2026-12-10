@@ -30,6 +30,7 @@ def gallery_scope(
     part_id: uuid.UUID | None,
     file_id: uuid.UUID | None,
     *,
+    component: str = "",
     lock: bool = False,
 ) -> ColumnElement[bool]:
     if part_id:
@@ -37,6 +38,8 @@ def gallery_scope(
         part = session.exec(query.with_for_update() if lock else query).first()
         if not part:
             raise HTTPException(404, "Pieza no encontrada.")
+        if component and not any(c["key"] == component for c in part.components):
+            raise HTTPException(422, "Componente desconocido.")
         # Check original access on the server, including requests from a folder-only link.
         sources: CompoundSelect[tuple[uuid.UUID | None]] = union(
             *(
@@ -56,7 +59,9 @@ def gallery_scope(
                 sharepoint.item(part.folder_path, directory=True)
             except SourceError as error:
                 raise HTTPException(error.status_code, error.message) from error
-        return col(AttachmentPhoto.part_id) == part_id
+        return (col(AttachmentPhoto.part_id) == part_id) & (col(AttachmentPhoto.component) == component)
+    if component:
+        raise HTTPException(422, "Selecciona la pieza del componente.")
     if not file_id:
         raise HTTPException(422, "Selecciona una pieza o un adjunto.")
     file_query = select(StoredFile).where(StoredFile.id == file_id)
@@ -89,8 +94,9 @@ def read_attachment_gallery(
     kind: GalleryKind,
     part_id: uuid.UUID | None = None,
     file_id: uuid.UUID | None = None,
+    component: str = "",
 ) -> list[FilePublic]:
-    scope = gallery_scope(session, kind, part_id, file_id)
+    scope = gallery_scope(session, kind, part_id, file_id, component=component)
     return [FilePublic.model_validate(f) for f in gallery_images(session, scope, kind)]
 
 
@@ -102,8 +108,9 @@ def update_attachment_gallery(
     body: GalleryChange,
     part_id: uuid.UUID | None = None,
     file_id: uuid.UUID | None = None,
+    component: str = "",
 ) -> list[FilePublic]:
-    scope = gallery_scope(session, kind, part_id, file_id, lock=True)
+    scope = gallery_scope(session, kind, part_id, file_id, component=component, lock=True)
     current = [f.id for f in gallery_images(session, scope, kind)]
     if current not in (body.previous_ids, body.image_ids):
         raise HTTPException(
@@ -133,6 +140,7 @@ def update_attachment_gallery(
                     part_id=part_id,
                     file_id=None if part_id else file_id,
                     kind=kind,
+                    component=component,
                     position=position,
                     image_id=image_id,
                 )

@@ -38,6 +38,7 @@ export function Measurements({
   onSource,
   characteristics = [],
   measuredChoices,
+  componentKey,
   correctionTexts = [],
   features = [],
   status,
@@ -45,6 +46,7 @@ export function Measurements({
   partSelected = true,
 }: {
   study?: Study
+  componentKey?: string
   measuredChoices?: Study["measured_choices"]
   characteristics?: CharacteristicPublic[]
   correctionTexts?: CorrectionText[]
@@ -78,7 +80,7 @@ export function Measurements({
   }
   const entries: Entry[] = measuredChoices === undefined
     ? consultationEntries(study, characteristics, scope)
-    : Array.from(choices.values(), choice => {
+    : Array.from(choices.values()).filter(choice => !componentKey || choice.numbers.some(n => n.startsWith(componentKey + ":"))).map(choice => {
         const detail = loaded.get(choice.id)
         const series = detail?.series.filter(s => Object.values(s.records).some(samples =>
           Object.values(samples).some(r => typeof r?.value === "number" && usableMeasurement(r))
@@ -145,7 +147,8 @@ export function Measurements({
   const choose = (cota: string) =>
     onChange({
       cota,
-      q: cota,
+      q: componentKey ? cota.split(componentKey + ":").join("") : cota,
+      componente: componentKey,
       revision: entries.find((item) => item.id === cota)?.revision,
       element: undefined,
       height: undefined,
@@ -173,23 +176,6 @@ export function Measurements({
         />
       </SearchToolbar>
       {filters}
-      <div className="flex justify-start">
-        <Button
-          size="sm"
-          variant={correctionMode ? "secondary" : "outline"}
-          aria-pressed={correctionMode}
-          disabled={!interval && !correctionMode}
-          onClick={() =>
-            onChange({
-              cota: code,
-              interval: interval?.id,
-              view: correctionMode ? undefined : "correcciones",
-            })
-          }
-        >
-          Correcciones
-        </Button>
-      </div>
       {measuredChoices === undefined && (scope || !code) && search.q?.trim() && entries.length > 0 && (
         <CotaChoices
           key={`${search.feature ?? "all"}-${code ? "selected" : (search.q ?? "")}`}
@@ -334,7 +320,26 @@ export function Measurements({
               }
             />
           </section>
-          {correctionMode && interval && (
+        </>
+      )}
+      <div className="flex justify-start">
+        <Button
+          size="sm"
+          variant={correctionMode ? "secondary" : "outline"}
+          aria-pressed={correctionMode}
+          disabled={!interval && !correctionMode}
+          onClick={() =>
+            onChange({
+              cota: code,
+              interval: interval?.id,
+              view: correctionMode ? undefined : "correcciones",
+            })
+          }
+        >
+          Correcciones
+        </Button>
+      </div>
+          {correctionMode && interval && entry && selected && study && (
             <CorrectionDetails
               interval={interval}
               cota={entry.id}
@@ -350,8 +355,6 @@ export function Measurements({
               onAction={(action) => onChange({ action }, true)}
             />
           )}
-        </>
-      )}
     </div>
   )
 }

@@ -4090,6 +4090,7 @@ export const PartDeletionScopeSchema = {
 
 export const PartDetailPublicSchema = {
     properties: {
+        components: { type: 'array', items: { '$ref': '#/components/schemas/ComponentDefinition' }, default: [] },
         part: {
             '$ref': '#/components/schemas/PartCardPublic'
         },

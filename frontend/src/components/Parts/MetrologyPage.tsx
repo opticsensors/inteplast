@@ -93,14 +93,17 @@ export function MetrologyPage({
   const data = result.data
   const study =
     data?.study.state === "ready" ? (data.study.payload as Study) : undefined
+  const components = data?.components ?? []
+  const activeComponent = components.length >= 2
+    ? components.find(c => search.cota?.startsWith(c.key + ":") || (!search.cota && search.componente === c.key)) ?? components[0]
+    : undefined
   const componentPlans = componentDrawings(
     data,
-    search.cota,
+    search.cota ?? activeComponent?.key,
     search.revision ?? study?.measurement_revision,
   )
   const drawing = componentPlans
-    ? (componentPlans.find((d) => d.id === search.drawingFile) ??
-      (componentPlans.length === 1 ? componentPlans[0] : undefined))
+    ? (componentPlans.length === 1 ? componentPlans[0] : undefined)
     : (data?.documents.find(
         (document) =>
           document.id === search.drawingFile &&
@@ -116,25 +119,11 @@ export function MetrologyPage({
           )))
   const filters = (
     <div className="space-y-3">
-      {componentPlans && search.cota && (
-        <div className="max-w-md">
-          {componentPlans.length ? (
-            <FilterSelect
-              label="Plano del componente"
-              value={drawing?.id ?? ""}
-              options={componentPlans.map((d) => ({
-                value: d.id,
-                label: d.filename,
-              }))}
-              onChange={(drawingFile) => change({ drawingFile })}
-            />
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Asigna un plano a este componente y revisión en Organizar por
-              componentes.
-            </p>
-          )}
-        </div>
+      {activeComponent && (
+        <div className="max-w-56"><FilterSelect label="Componente" value={activeComponent.key}
+          options={components.map(c => ({ value: c.key, label: c.name }))}
+          onChange={componente => change({ componente, cota: undefined, q: undefined, drawingFile: undefined,
+            element: undefined, evaluation: undefined, interval: undefined, action: undefined, height: undefined })} /></div>
       )}
       {!embedded && (
         <MetrologyFilters
@@ -243,6 +232,7 @@ export function MetrologyPage({
       {error && <p role="alert">{fileErrorMessage(error)}</p>}
       <Measurements
         study={study}
+        componentKey={activeComponent?.key}
         correctionTexts={data?.correction_texts}
         measuredChoices={embedded ? ((overview.data?.study.payload as Study | undefined)?.measured_choices ?? []) : undefined}
         characteristics={data?.characteristics ?? []}
@@ -286,24 +276,11 @@ export function MetrologyPage({
             : undefined
         }
         onDrawing={
-          (drawing || data?.components?.length) && partId
+          drawing && partId
             ? (code) => {
-                const plans = componentDrawings(
-                  data,
-                  code,
-                  search.revision ?? study?.measurement_revision,
-                )
-                const target = plans
-                  ? (plans.find((d) => d.id === search.drawingFile) ??
-                    (plans.length === 1 ? plans[0] : undefined))
-                  : drawing
-                if (!target) {
-                  change({ cota: code, drawingFile: undefined })
-                  return
-                }
                 void navigate({
                   to: "/parts/$partId/fichero/$fileId",
-                  params: { partId, fileId: target.id },
+                  params: { partId, fileId: drawing.id },
                   search: {
                     ...consultationSearch,
                     plano: undefined,
