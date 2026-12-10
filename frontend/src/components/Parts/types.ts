@@ -90,6 +90,7 @@ export type Profile = {
   errors: string[]
 }
 export type Study = {
+  measured_choices?: Pick<Entry, "id" | "numbers" | "title">[]
   cases: Record<string, Case>
   corrections: Record<string, { before: string; after: string; date: string }>
   actions: Record<string, Action>

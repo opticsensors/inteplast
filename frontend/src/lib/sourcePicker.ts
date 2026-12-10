@@ -29,7 +29,8 @@ const usesSharePoint = () => {
 
 /**
  * A folder or file of the configured source, as a path from its root.
- * Locally the Windows dialog; with SharePoint, a browser inside the
+ * Folders use the in-app browser. Local files use the Windows dialog.
+ * SharePoint files use the browser inside the
  * application, opened at `start` when given. Cancelling returns null.
  */
 export async function pickSourcePath(
@@ -37,7 +38,7 @@ export async function pickSourcePath(
   signal?: AbortSignal,
   start?: string,
 ): Promise<string | null> {
-  if (!(await usesSharePoint())) return pickNativePath(kind, signal)
-  if (!browser) throw new Error("El selector de SharePoint no está disponible.")
+  if (kind === "file" && !(await usesSharePoint())) return pickNativePath(kind, signal)
+  if (!browser) throw new Error("El selector de archivos y carpetas no está disponible.")
   return browser({ kind, start, signal })
 }

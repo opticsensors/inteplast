@@ -1,5 +1,7 @@
 # Selección de informes de metrología · 9 de diciembre de 2026
 
+Estado local del 09/12/2026. La [selección de informes oficiales](../docs/metrologia-informe-oficial.md) recoge los archivos de trabajo, las versiones archivadas y los seis soportes con sus muestreos probables.
+
 ## Decisión para implementar
 
 Cada pieza conserva un informe interno vigente por variante y muestreo. Dos tandas de medición siguen siendo dos muestreos, incluso si se midieron las mismas cotas. Si hay varios ensayos dentro de una tanda, se conservan todos con sus condiciones y procedencia. Una edición sustituida del mismo informe se guarda en `4- Metrologia/Revisiones anteriores/`, al mismo nivel que `Interns/`. Si la pieza carece de `Interns/`, el informe vigente queda directamente en Metrología. Las entregas a cliente y los soportes conservan su ubicación propia. La aprobación de una edición corresponde a INTEPLAST.

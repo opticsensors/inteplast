@@ -19,7 +19,27 @@ new Function("module", "exports", "require", result.outputFiles[0].text)(
   compiled.exports,
   require,
 )
-const { discoveredFiles } = compiled.exports
+const { discoveredFiles, refreshDesignFiles } = compiled.exports
+
+test("refreshing design replaces a removed primary, updates versions and keeps manual attachments", () => {
+  const files = [
+    { key: "old", originalPath: "p/old.step", primary: true, kind: "part" },
+    { key: "base", originalPath: "p/base.step", file_id: "base", name: "Base", primary: false, kind: "part" },
+    { key: "notes", file_id: "notes", name: "Notes", kind: "document", primary: false },
+  ]
+  const proposal = { existing_part: {}, references: [{
+    kind: "part", refresh_design: true, include_candidates: true,
+    obsolete_paths: ["p/old.step"], path: "p/base.step", source_version: "v2",
+    candidates: [{ path: "p/base.step", source_version: "v2" }],
+  }] }
+  const refreshed = refreshDesignFiles(files, proposal)
+  assert.deepEqual(refreshed.map((f) => f.key), ["base", "notes"])
+  assert.deepEqual(compiled.exports.fileRequest(refreshed), [
+    { kind: "part", path: "p/base.step", name: "Base", source_version: "v2", primary: true },
+    { kind: "document", file_id: "notes", name: "Notes", primary: false },
+  ])
+  assert.deepEqual(refreshDesignFiles(refreshed, proposal), refreshed)
+})
 
 test("only an edited CAD or scan with one file becomes the primary automatically", () => {
   const rows = [

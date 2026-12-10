@@ -9,7 +9,6 @@ import {
   Pencil,
   Ruler,
   Trash2,
-  X,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import {
@@ -76,7 +75,7 @@ import {
   usePartReading,
   useReadPartData,
 } from "./PartReadStatus"
-import { discoveredFiles, fileRequest, savedFiles } from "./pieceFileDrafts"
+import { discoveredFiles, fileRequest, refreshDesignFiles, savedFiles } from "./pieceFileDrafts"
 
 export function PartDetailPage({
   partId,
@@ -149,6 +148,8 @@ function PartPage({
   const [selectedFeatures, setSelectedFeatures] = useState<
     { id: string; name: string }[]
   >([])
+  const [configure, setConfigure] = useState(false)
+  const [componentsOpen, setComponentsOpen] = useState(false)
   const [folderBusy, setFolderBusy] = useState(false)
   const [pickingFile, setPickingFile] = useState(false)
   const [folderError, setFolderError] = useState("")
@@ -198,7 +199,7 @@ function PartPage({
       })
   }
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const values = {
         name: name.trim() || null,
         description: description.trim() || null,
@@ -279,7 +280,8 @@ function PartPage({
     setFolderError("")
     try {
       const path = await pickSourcePath("folder", controller.signal)
-      if (!path || controller.signal.aborted) return
+      if (controller.signal.aborted) return
+      if (!path) { setConfigure(true); return }
       const proposal = await PartsService.discoverPartFolder({
         requestBody: { folder_path: path },
       })
@@ -289,17 +291,33 @@ function PartPage({
         return
       }
       setDuplicate(undefined)
-      if (proposal.folder_path === folder) return
-      setFolder(proposal.folder_path)
-      setFiles(discoveredFiles(proposal))
+      const sameFolder = proposal.folder_path === folder
+      const next = sameFolder ? refreshDesignFiles(files, proposal) : discoveredFiles(proposal)
+      if (proposal.apqp && !next.some(f => f.kind === "header_excel" && (f.originalPath ?? f.path) === proposal.apqp)) {
+        const path = proposal.apqp
+        setFiles([...next.filter(f => f.kind !== "header_excel" && (f.originalPath ?? f.path) !== path),
+          { key: path, path, kind: "header_excel", name: path.split("/").pop()!, primary: false }])
+      } else setFiles(next)
       setNotices(proposal.notices ?? [])
+      const header = proposal.apqp_header
+      if (header?.name) setName(header.name)
+      if (header?.description) setDescription(header.description)
+      if (header?.customer_id) setCustomerId(header.customer_id)
+      if (header?.material_id) setMaterialId(header.material_id)
+      if (header?.family_id) setFamilyId(header.family_id)
+      if (header?.cavity_count) {
+        setCavities(String(header.cavity_count))
+        setInvalidCavities(false)
+      }
+      if (sameFolder) return
+      setFolder(proposal.folder_path)
       if (!part) {
         if (!name.trim() || name === suggestedIdentity.current.name)
-          setName(proposal.name)
+          setName(header?.name ?? proposal.name)
         if (!code.trim() || code === suggestedIdentity.current.code)
           setCode(proposal.code ?? "")
         suggestedIdentity.current = {
-          name: proposal.name,
+          name: header?.name ?? proposal.name,
           code: proposal.code ?? "",
         }
         // Features named like a folder above the piece: proposed, removable, and
@@ -337,14 +355,76 @@ function PartPage({
   }
   return (
     <div className="@container flex min-w-0 flex-col gap-5">
-      <div className="grid items-center gap-3 @min-[34rem]:grid-cols-[minmax(0,1fr)_16rem]">
+      {part && (componentsOpen || search.componentes) && part.folder_path && (
+        <PartComponents
+          partId={part.id}
+          onClosed={(saved) => {
+            setComponentsOpen(false)
+            if (!search.componentes) {
+              if (saved) read.mutate(part.id)
+              else setConfigure(true)
+              return
+            }
+            // With or without components: without them it reads as one piece.
+            read.mutate(part.id)
+            void navigate({
+              to: "/parts/$partId",
+              params: { partId: part.id },
+              search: { ...search, componentes: undefined },
+              replace: true,
+              resetScroll: false,
+            })
+          }}
+        />
+      )}
+      {!part && (
+        <Dialog open={componentsOpen} onOpenChange={open => {
+          setComponentsOpen(open)
+          if (!open) setConfigure(true)
+        }}>
+          <DialogContent aria-describedby={undefined}>
+            <DialogHeader><DialogTitle>Componentes</DialogTitle></DialogHeader>
+            <Label className="flex items-center gap-2">
+              <Checkbox checked={organizeBeforeReading} onCheckedChange={v => setOrganizeBeforeReading(v === true)} />
+              Organizar componentes al crear la pieza
+            </Label>
+            <Button variant="outline" onClick={() => {setComponentsOpen(false); setConfigure(true)}}>Volver</Button>
+          </DialogContent>
+        </Dialog>
+      )}
+      <Dialog open={configure} onOpenChange={setConfigure}>
+        <DialogContent aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Configurar pieza</DialogTitle></DialogHeader>
+          <Button variant="outline" onClick={() => {setConfigure(false); void chooseFolder()}}>
+            <FolderOpen />Carpeta de la pieza
+          </Button>
+          <Button variant="outline" disabled={!folder || Boolean(part && folder !== initial.folder)}
+            onClick={() => {
+              setConfigure(false)
+              if (part) setComponentsOpen(true)
+              else setComponentsOpen(true)
+            }}><Layers />Componentes</Button>
+        </DialogContent>
+      </Dialog>
+      <div className="grid items-center gap-3 @min-[34rem]:grid-cols-[minmax(0,1fr)_auto]">
         <FeatureBreadcrumb
           kind="part"
           name={part ? partLabel(part) : "Nueva pieza"}
         />
-        <div className="flex flex-wrap items-center gap-2 @min-[34rem]:justify-end">
+        <div className="flex flex-nowrap items-center justify-self-end gap-2">
           {editing ? (
             <>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                disabled={busy}
+                aria-label="Configurar pieza"
+                title="Configurar pieza"
+                onClick={() => setConfigure(true)}
+              >
+                {folderBusy ? <Loader2 className="animate-spin" /> : <FolderOpen />}
+              </Button>
               <Button
                 variant="outline"
                 disabled={save.isPending || membership.isPending}
@@ -560,101 +640,8 @@ function PartPage({
           )}
         </div>
       </fieldset>
-      <section
-        aria-label="Carpeta de la pieza"
-        className="min-w-0 rounded-lg border bg-card px-4 py-2.5 sm:px-5"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <FolderOpen className="size-5 shrink-0 text-muted-foreground" />
-          <h2 className="shrink-0 text-sm font-medium">Carpeta de la pieza</h2>
-          <p
-            className="min-w-0 flex-1 truncate text-sm text-muted-foreground"
-            title={folder}
-          >
-            {folder ? folder.split("/").pop() : "Sin carpeta seleccionada"}
-          </p>
-          {part && !editing && part.folder_path && (
-            <PartComponents
-              partId={part.id}
-              defaultOpen={Boolean(search.componentes)}
-              onClosed={() => {
-                if (!search.componentes) return
-                // With or without components: without them it reads as one piece.
-                read.mutate(part.id)
-                void navigate({
-                  to: "/parts/$partId",
-                  params: { partId: part.id },
-                  search: { ...search, componentes: undefined },
-                  replace: true,
-                  resetScroll: false,
-                })
-              }}
-            />
-          )}
-          {editing && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size={folder ? "icon" : "sm"}
-                className={
-                  folder ? "size-8 shrink-0" : "h-8 shrink-0 px-2 sm:px-3"
-                }
-                disabled={busy}
-                aria-label={
-                  folder ? "Cambiar carpeta de la pieza" : "Seleccionar carpeta"
-                }
-                onClick={() => void chooseFolder()}
-              >
-                {folderBusy ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <FolderOpen className="size-4" />
-                )}
-                {!folder && (
-                  <span className="hidden sm:inline">Seleccionar carpeta</span>
-                )}
-              </Button>
-              {folder && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 shrink-0"
-                  aria-label="Quitar carpeta seleccionada"
-                  disabled={busy}
-                  onClick={() => {
-                    setFolder("")
-                    setFiles([])
-                    setNotices([])
-                    setDuplicate(undefined)
-                  }}
-                >
-                  <X className="size-4" />
-                </Button>
-              )}
-            </>
-          )}
-        </div>
-        {editing && part && folder !== initial.folder && (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Al guardar se vinculará esta carpeta y se leerán sus datos.
-          </p>
-        )}
-        {!part && folder && (
-          <div className="mt-3 space-y-2">
-            <Label className="flex items-center gap-2">
-              <Checkbox
-                disabled={busy}
-                checked={organizeBeforeReading}
-                onCheckedChange={(value) =>
-                  setOrganizeBeforeReading(value === true)
-                }
-              />
-              Varios componentes
-            </Label>
-          </div>
-        )}
+      {editing && (
+      <div className="contents">
         {notices.map((notice) => (
           <p key={notice} className="mt-2 text-sm text-muted-foreground">
             {notice}
@@ -678,7 +665,8 @@ function PartPage({
             </Link>
           </p>
         )}
-      </section>
+      </div>
+      )}
       <div className={FEATURE_COLUMNS}>
         <section
           id="cotas"
@@ -687,7 +675,6 @@ function PartPage({
         >
           <FeatureSection
             title="Cotas"
-            count={part?.characteristic_count ?? 0}
             icon={<Ruler className="size-5 shrink-0 text-muted-foreground" />}
             actions={
               <PartReadButton

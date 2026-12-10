@@ -26,6 +26,7 @@ from app.file_sources import (
     with_metadata,
 )
 from app.ingestion.formula_flags import UnsupportedWorkbook
+from app.ingestion.reference_report import is_reference
 from app.ingestion.measurement_csv import UnsupportedMeasurementCsv
 from app.ingestion.measurement_provenance import usable_measurement
 from app.ingestion.measurement_tables import (
@@ -41,7 +42,7 @@ from app.measurement_models import MeasurementImport
 from app.models import Part
 from app.pilot import is_pilot
 
-READER = "automatic-tables-v9"
+READER = "automatic-tables-v10"
 logger = logging.getLogger(__name__)
 Context = tuple[str, str, str]
 ExcelSource = tuple[str, dict[str, str], str, list[dict[str, Any]], str]
@@ -209,6 +210,18 @@ def collect(
                 revision = context["revision"]
             else:
                 sheets = workbook(path)
+                if settings.METROLOGY_REFERENCE_ONLY and structured and in_reports and not is_reference(sheets):
+                    raise UnsupportedWorkbook("Se requiere el informe dimensional oficial con la hoja INFORME.")
+                if is_reference(sheets):
+                    grid = dict(sheets)["INFORME"]
+                    declared = [str(grid[i][1]).strip() if i < len(grid) and len(grid[i]) > 1 else "" for i in (2,3)]
+                    variant, sample = declared
+                    if not re.fullmatch(r"\d{2}",variant) or not re.fullmatch(r"\d+",sample):
+                        raise UnsupportedWorkbook("INFORME debe indicar variante y número de muestreo.")
+                    sample = sample.zfill(2) + (".v"+variant if structured and variant!="00" else "")
+                    if context["sample"] and context["sample"] != sample:
+                        raise UnsupportedWorkbook("El muestreo o variante del nombre y de INFORME discrepan.")
+                    context["sample"] = sample
                 sheet_diagnostics: list[dict[str, Any]] = []
                 revision, rows = report_rows(
                     sheets,
@@ -318,8 +331,9 @@ def collect(
         if components:
             assigned = []
             for row in rows:
-                component = assigned_component(
-                    components, relative, row.get("_sheet", "")
+                origin = row.get("report_origin", {})
+                component = assigned_component(components, relative, row.get("_sheet", "")) or assigned_component(
+                    components, origin.get("path", relative), origin.get("sheet", row.get("_sheet", ""))
                 )
                 if not component:
                     if file_issues is not None:
@@ -357,13 +371,16 @@ def collect(
         diagnostic.update(status="read" if rows else "empty", observations=len(rows))
     report_sets: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(dict)
     for relative, context, _, rows, _ in sources:
-        if rows and rows[0].get("_report"):
+        if rows and rows[0].get("_report") and not rows[0].get("_reference"):
             variant = context["sample"].partition(".v")[2] if structured else ""
             report_sets[variant][relative] = rows
     for report_set in report_sets.values():
         flag_repeated_reports(report_set)
     if structured:
         for sample, names in reports.items():
+            if settings.METROLOGY_REFERENCE_ONLY and len(names) > 1:
+                logger.error("Informes oficiales duplicados en %s para el muestreo %s: %s", folder, sample, names)
+                raise HTTPException(422, f"El muestreo {sample} tiene más de un informe activo. Conserva uno y archiva las otras ediciones en Revisiones anteriores.")
             if len(names) > 1:
                 logger.warning(
                     "Varios Excel internos para %s, muestreo %s: %s",
@@ -449,7 +466,11 @@ def collect(
             if row.get("_wide") and set(row["numbers"]) <= individual_numbers:
                 continue
             previous = seen.get(row["series_id"])
-            if previous:
+            if previous and row.get("_reference"):
+                # A second cell in the same report is a separate observation,
+                # even when its cavity, value and provenance state coincide.
+                row["series_id"] += "|cell:" + row["_cell"]
+            elif previous:
                 if all(
                     previous.get(k) == row.get(k)
                     for k in (
@@ -538,7 +559,7 @@ def refresh(
         file_issues=used_files,
         components=part.components,
     )
-    history = measurement_imports.imported(session, part.id)
+    history = measurement_imports.imported(session, part.id, include_rows=False)
     active = {(b.revision, b.sample, b.cavity): b for b in history if not b.baseline}
     # Empty snapshots retire observations removed from the current source files.
     for key, batch in active.items():

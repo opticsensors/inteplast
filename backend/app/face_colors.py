@@ -7,7 +7,7 @@ from sqlmodel import Session, col, func, select
 
 from app.evidence import digest, job_id
 from app.knowledge_models import EvidenceJob, PartFile
-from app.models import Feature, FeatureCover3D, FeaturePartLink, FilePublic, StoredFile
+from app.models import Feature, FeatureCover3D, FeaturePartLink, FilePreview, FilePublic, StoredFile
 
 
 class FaceLayer(BaseModel):
@@ -92,11 +92,18 @@ def face_colors(
         and source_key in (gray.cache_key, gray.payload.get("source_key"))
     ):
         sha = gray.payload.get("source_sha256")
+    if not sha:
+        from app.previews import preview_key
+
+        preview = session.get(FilePreview, cad.id)
+        if preview and preview.state == "ready" and preview.cache_key == preview_key(cad):
+            sha = preview.source_sha256
     layers = []
     review = {}
     for link, feature in marked:
         data = link.cover_3d
         assert data is not None
+        same_bytes = bool(sha and data.get("source_sha256") == sha)
         if data.get("file_id") != str(cad.id):
             # An intentionally selected component has its own coordinates.
             if data.get("primary_at_selection") is False or (
@@ -105,11 +112,12 @@ def face_colors(
                 is not None
             ):
                 continue
-            review[str(feature.id)] = feature.name
-            continue
+            if not same_bytes:
+                review[str(feature.id)] = feature.name
+                continue
         if (
             data.get("recipe") != "occt-import-js@0.0.23/cover-v1"
-            or data.get("file_version") != (str(cad.version) if cad.version else None)
+            or (not same_bytes and data.get("file_version") != (str(cad.version) if cad.version else None))
             or (sha and data.get("source_sha256") != sha)
             or (
                 current.get("geometry_key")
@@ -124,7 +132,7 @@ def face_colors(
                 feature_id=feature.id,
                 name=feature.name,
                 color=feature.color,
-                selection=FeatureCover3D.from_stored(data),
+                selection=FeatureCover3D.from_stored({**data, "file_id": str(cad.id), "file_version": str(cad.version) if cad.version else None}),
             )
         )
     images = {}

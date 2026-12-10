@@ -1,7 +1,6 @@
 import { type ReactNode, Suspense, useMemo, useState } from "react"
 
 import type { FeatureCover3D, FeatureDetail, FilePublic } from "@/client"
-import { FeatureFaceWarning } from "@/components/Catalog/CatalogWarnings"
 import {
   ArrowButton,
   arrowStep,
@@ -58,7 +57,7 @@ export function FeatureCover({ feature }: { feature: FeatureDetail }) {
   const view: CoverView = slide
     ? {
         image: preview.image ?? null,
-        cover: preview.review ? null : slide.cover,
+        cover: preview.review ? null : (preview.selection ?? slide.cover),
         cadBackground: Boolean(slide.cover || !slide.own),
         code: coverPieceLabel(feature, slide),
       }
@@ -105,7 +104,6 @@ export function FeatureCover({ feature }: { feature: FeatureDetail }) {
           )}
         </CarouselFrame>
         {preview.error && <RetryCoverButton onRetry={preview.retry} />}
-        <FeatureFaceWarning feature={feature} />
       </div>
       {expanded && (
         <CoverViewer

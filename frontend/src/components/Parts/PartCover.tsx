@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import type { PartCardPublic } from "@/client"
-import { FaceReviewList } from "@/components/Catalog/CatalogWarnings"
 import { COVER_SIZE, CoverButton } from "@/components/Features/CoverButton"
 import { CoverDialog } from "@/components/Features/CoverDialog"
 import { FeatureThumbnail } from "@/components/Features/FeatureCard"
@@ -56,7 +55,7 @@ export function PartThumbnail({
 
 export function PartCover({ part }: { part: PartCardPublic }) {
   const [expanded, setExpanded] = useState(false)
-  const { colors, image, loading } = usePartPreview(part, true)
+  const { image, loading } = usePartPreview(part, true)
   const cad =
     part.cad && /\.(step|stp)$/i.test(part.cad.filename) ? part.cad : undefined
   const name = partLabel(part)
@@ -91,9 +90,6 @@ export function PartCover({ part }: { part: PartCardPublic }) {
             className="absolute bottom-2 left-2 size-4 animate-spin text-muted-foreground"
           />
         )}
-      </div>
-      <div className="order-last empty:hidden lg:col-span-2">
-        <FaceReviewList review={colors?.review} />
       </div>
       {expanded && (
         <CoverDialog aria-describedby={undefined}>

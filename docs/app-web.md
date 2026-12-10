@@ -1,5 +1,7 @@
 # La aplicación web — base de conocimiento de features
 
+Estado local del 09/12/2026. La [selección de informes oficiales](../docs/metrologia-informe-oficial.md) recoge los archivos de trabajo, las versiones archivadas y los seis soportes con sus muestreos probables.
+
 > La prueba de concepto descrita en `inteplast_PADIH_fase_B.md`, implementada sobre la plantilla
 > `full-stack-fastapi-template`: **backend** en `backend/`, **frontend** en `frontend/`.
 >

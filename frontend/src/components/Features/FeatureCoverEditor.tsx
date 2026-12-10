@@ -2,7 +2,6 @@ import { Box, ChevronLeft, ChevronRight, ImageIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import type { FeatureCover3D, FeatureDetail, FilePublic } from "@/client"
-import { FeatureFaceWarning } from "@/components/Catalog/CatalogWarnings"
 import { CarouselFrame, useCarousel } from "@/components/Common/CarouselFrame"
 import { FileUpload } from "@/components/Common/FileUpload"
 import { Button } from "@/components/ui/button"
@@ -104,7 +103,6 @@ export function FeatureCoverEditor({
           </DialogTrigger>
         )}
         {preview.error && <RetryCoverButton onRetry={preview.retry} />}
-        {feature && <FeatureFaceWarning feature={feature} />}
         <Button
           type="button"
           variant="outline"
@@ -138,6 +136,7 @@ export function FeatureCoverEditor({
               />
             )}
           </DialogHeader>
+          {preview.review && <p role="status" className="text-sm">Revisa las caras marcadas de este feature en el CAD actual.</p>}
           <CoverEditorDraft
             // A new piece starts a new draft: what was not applied is dropped.
             key={slide?.part.id ?? "feature"}
@@ -150,7 +149,7 @@ export function FeatureCoverEditor({
                 (item) => item.part_id === slide?.part.id,
               )?.auto_image
             }
-            cover={slide?.own ? slide.cover : null}
+            cover={slide?.own ? (preview.selection ?? slide.cover) : null}
             setBusy={setBusy}
             close={() => setOpen(false)}
             onChange={(nextImage, cover) => {

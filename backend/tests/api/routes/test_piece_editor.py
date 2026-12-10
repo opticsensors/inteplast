@@ -67,6 +67,34 @@ def test_discovery_and_registration_never_overwrite_an_existing_piece(
     )
 
 
+@pytest.mark.parametrize(("kind", "extension"), [("drawing", "pdf"), ("part", "step")])
+def test_refresh_replaces_missing_design_file(client, normal_user_token_headers, source, monkeypatch, kind, extension):
+    monkeypatch.setattr(settings, "ASSETS_FOLDER_LAYOUT", "structured")
+    feature, root = source
+    folder = f"{feature}/1234"
+    design = "1- 2D y 3D pieza"
+    old = write(root, f"1234/{design}/old.{extension}")
+    old_path = f"{folder}/{design}/{old.name}"
+    headers = normal_user_token_headers
+    part = create(client, headers, folder, files=[
+        {"kind": kind, "path": old_path, "name": old.name, "primary": True}
+    ])
+    old.rename(old.with_stem("new"))
+    response = client.post(f"{API}/discover", headers=headers, json={"folder_path": folder})
+    assert response.status_code == 200, response.text
+    group = next(r for r in response.json()["references"] if r["kind"] == kind)
+    assert group["refresh_design"] and group["obsolete_paths"] == [old_path]
+    new_path = f"{folder}/{design}/new.{extension}"
+    assert group["path"] == new_path
+    response = client.put(f"{API}/{part['id']}", headers=headers, json={"files": [
+        {"kind": kind, "path": new_path, "name": "Design", "primary": True,
+         "source_version": group["source_version"]}
+    ]})
+    assert response.status_code == 200, response.text
+    saved = client.get(f"{API}/{part['id']}/detail", headers=headers).json()["files"]
+    assert [(f["path"], f["primary"]) for f in saved] == [(new_path, True)]
+
+
 def test_ambiguous_drawings_survive_save_and_reopening_without_star(
     client, normal_user_token_headers, source
 ):

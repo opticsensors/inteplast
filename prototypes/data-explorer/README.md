@@ -1084,3 +1084,7 @@ tag no lo use, y el texto del OCR. Lo que guarda el visor no cambia.
 Resultados y fallos por plano y página en
 [`planos-globos.md`](../../conocimiento/planos-globos.md#lectores-de-planos-numerados-10112026).
 Pasan los 194 tests del prototipo.
+
+## Normalización de informes internos
+
+Las herramientas de metrología y su alcance se describen en el [resultado de la normalización del 09/12/2026](../../conocimiento/normalizacion-excel-2026-12-09.md).

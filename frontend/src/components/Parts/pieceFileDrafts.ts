@@ -10,8 +10,9 @@ import { ASSET_ICONS, ASSET_KIND_LABELS } from "@/components/Features/constants"
 export const FILE_LABELS = {
   ...ASSET_KIND_LABELS,
   document: "Documento / Otro",
+  header_excel: "Excel de cabecera",
 }
-export const FILE_ICONS = { ...ASSET_ICONS, document: FileText }
+export const FILE_ICONS = { ...ASSET_ICONS, document: FileText, header_excel: FileText }
 export const PRIMARY_KINDS = ["part", "scan", "mold", "drawing"] as const
 export const canBePrimary = (kind: PartFileInput["kind"]) =>
   PRIMARY_KINDS.some((value) => value === kind)
@@ -95,6 +96,27 @@ export function discoveredFiles(folder: FolderDiscovery): FileDraft[] {
       }))
     },
   )
+}
+
+export function refreshDesignFiles(files: FileDraft[], folder: FolderDiscovery): FileDraft[] {
+  const design = folder.references.filter((reference) => reference.refresh_design)
+  const obsolete = new Set(design.flatMap((reference) => reference.obsolete_paths ?? []))
+  const next = files.filter((file) => !obsolete.has(file.originalPath ?? file.path ?? ""))
+  for (const draft of discoveredFiles({ ...folder, references: design })) {
+    const index = next.findIndex((file) => (file.originalPath ?? file.path) === draft.path)
+    if (index < 0) {
+      next.push(draft)
+    } else if (design.some((reference) => reference.candidates?.some((c) => c.path === draft.path))) {
+      // A replacement may have the same filename. Save its current source version
+      // while retaining the user's display name and primary selection.
+      const current = next[index]
+      const lostPrimary = files.some((file) => file.kind === draft.kind && file.primary &&
+        obsolete.has(file.originalPath ?? file.path ?? ""))
+      next[index] = { ...draft, key: current.key, name: current.name,
+        primary: lostPrimary ? draft.primary : current.primary }
+    }
+  }
+  return normalizePrimaries(next)
 }
 
 export function guessFileKind(path: string): PartFileInput["kind"] {

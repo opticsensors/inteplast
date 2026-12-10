@@ -89,7 +89,7 @@ function PartFile() {
   return (
     <div className="space-y-5">
       <AttachmentHeader
-        kind={kind}
+        kind={kind === "header_excel" ? "document" : kind}
         file={file}
         partId={partId}
         context={partLabel(detail.data.part)}

@@ -495,6 +495,8 @@ export type FolderChoice = {
 };
 
 export type FolderDiscovery = {
+    apqp_header?: Partial<Pick<PartPublic, "name" | "description" | "family_id" | "customer_id" | "material_id" | "cavity_count">> | null;
+    apqp?: (string | null);
     folder_path: string;
     name: string;
     references: Array<ReferenceProposal>;
@@ -854,15 +856,15 @@ export type PartFileInput = {
     file_id?: (string | null);
     path?: (string | null);
     source_version?: (string | null);
-    kind: 'part' | 'scan' | 'mold' | 'drawing' | 'moldflow' | 'document';
+    kind: 'part' | 'scan' | 'mold' | 'drawing' | 'moldflow' | 'document' | 'header_excel';
     name: string;
     primary?: boolean;
 };
 
-export type kind3 = 'part' | 'scan' | 'mold' | 'drawing' | 'moldflow' | 'document';
+export type kind3 = 'part' | 'scan' | 'mold' | 'drawing' | 'moldflow' | 'document' | 'header_excel';
 
 export type PartFilePublic = {
-    kind: 'part' | 'scan' | 'mold' | 'drawing' | 'moldflow' | 'document';
+    kind: 'part' | 'scan' | 'mold' | 'drawing' | 'moldflow' | 'document' | 'header_excel';
     name: string;
     primary: boolean;
     path?: (string | null);
@@ -987,6 +989,8 @@ export type ReferenceProposal = {
     source_version?: (string | null);
     candidates?: Array<ReferenceCandidate>;
     include_candidates?: boolean;
+    refresh_design?: boolean;
+    obsolete_paths?: Array<string>;
 };
 
 export type RelinkFileReference = {

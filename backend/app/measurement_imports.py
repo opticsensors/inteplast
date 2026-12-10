@@ -533,6 +533,55 @@ def study(
         all_revisions[-1] if all_revisions else None,
     )
     base = legacy if selected == legacy.get("measurement_revision") else {}
+    active = {
+        (b.sample, b.cavity): b
+        for b in batches
+        if b.revision == selected and not b.baseline
+    }
+    measured_choices = {}
+    if cota == "":
+        # Baseline series survive only in contexts without a newer import.
+        for entry in base.get("catalog", {}).get("entries", []):
+            if entry["kind"] == "diagnostic" or not entry["numbers"]:
+                continue
+            if any(
+                (sample, cavity) not in active
+                and isinstance(record.get("value"), (int, float))
+                and record.get("provenance_state", "medicion") == "medicion"
+                and "copia" not in (record.get("flags") or [])
+                for series in entry["series"]
+                for cavity, samples in series["records"].items()
+                for sample, record in samples.items()
+                if record
+            ):
+                measured_choices[entry["id"]] = {
+                    key: entry[key] for key in ("id", "numbers", "title")
+                }
+        if active:
+            query = text("""
+                select r->'numbers' as numbers, min(r->>'title') as title
+                from measurementimport m
+                cross join lateral jsonb_array_elements(m.rows::jsonb) r
+                where m.id = any(:ids)
+                  and jsonb_typeof(r->'value') = 'number'
+                  and jsonb_array_length(r->'numbers') > 0
+                  and coalesce(nullif(r->>'provenance_state', ''),
+                      case when lower(r->'source'->>'path') ~ '[.](xls|xlsx|xlsm)$'
+                           then 'sin_confirmar' else 'medicion' end) = 'medicion'
+                  and not (coalesce(r->'flags', '[]'::jsonb) ? 'copia')
+                group by r->'numbers'
+            """)
+            for numbers, title in session.execute(query, {"ids": [b.id for b in active.values()]}):
+                code = "/".join(numbers)
+                measured_choices[code] = {"id": code, "numbers": numbers, "title": title or code}
+        # A retired revision can still exist in history with only empty batches.
+        # On opening the sheet, prefer a revision that has something to plot.
+        if not measured_choices and revision is None and snapshot_id is None:
+            for other in reversed(all_revisions):
+                if other != selected:
+                    candidate, _ = study(session, part, other, cota="")
+                    if candidate.payload.get("measured_choices"):
+                        return candidate, all_revisions
     if base and cota is not None:
         # Keep the pilot's searchable catalog, but only load the requested series.
         base = {
@@ -548,11 +597,8 @@ def study(
             },
         }
     base = copy.deepcopy(base)
-    active = {
-        (b.sample, b.cavity): b
-        for b in batches
-        if b.revision == selected and not b.baseline
-    }
+    if base and cota == "":
+        base["measured_choices"] = list(measured_choices.values())
     if not active:
         job = session.get(EvidenceJob, job_id("study", part.id))
         if job and not revision and not batches and job.state != "ready":
@@ -571,6 +617,8 @@ def study(
         "cavities": [],
         "catalog": {"entries": []},
     }
+    if cota == "":
+        base["measured_choices"] = list(measured_choices.values())
     entries = {e["id"]: e for e in base["catalog"]["entries"]}
     selected_rows: dict[uuid.UUID, list[dict[str, Any]]] = {}
     if cota:

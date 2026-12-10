@@ -143,6 +143,8 @@ def save_files(
     used_paths: set[str] = set()
     primary_kinds: set[str] = set()
     explicit_kinds = {c.kind for c in choices if "primary" in c.model_fields_set}
+    if sum(choice.kind == "header_excel" for choice in choices) > 1:
+        raise HTTPException(422, "Selecciona un solo Excel de cabecera.")
     for choice in choices:
         choice.name = choice.name.strip()
         if not choice.name:
@@ -190,11 +192,12 @@ def save_files(
                 )
             finally:
                 part.folder_path = previous
-        elif choice.file_id and choice.file_id in existing:
+        elif choice.file_id and (choice.file_id in existing or choice.kind == "header_excel"):
             stored = session.get(StoredFile, choice.file_id)
-            assert stored is not None
+            if stored is None or (choice.file_id not in existing and stored.source != "upload"):
+                raise HTTPException(422, "Selecciona un Excel de cabecera válido.")
             file = stored
-            if changed_folder and (
+            if changed_folder and choice.kind != "header_excel" and (
                 not file.source_path
                 or root is None
                 or not inside(file.source_path, folder_path or "")
@@ -229,6 +232,8 @@ def save_files(
                 )
         else:
             raise HTTPException(422, "Selecciona un fichero de esta pieza.")
+        if choice.kind == "header_excel" and PurePosixPath(file.filename).suffix.lower() not in {".xls", ".xlsx", ".xlsm"}:
+            raise HTTPException(422, "Selecciona un libro Excel.")
         if file.id in used_ids or (file.source_path and file.source_path in used_paths):
             raise HTTPException(422, "Este fichero ya está añadido a la pieza.")
         used_ids.add(file.id)

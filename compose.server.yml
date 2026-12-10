@@ -21,6 +21,8 @@ services:
       ASSISTANT_ENABLED: "false"
       ASSISTANT_CODEX_BRIDGE_TOKEN: ""
       SHAREPOINT_ENABLED: "true"
+      ASSETS_FOLDER_LAYOUT: structured
+      METROLOGY_REFERENCE_ONLY: "true"
       SHAREPOINT_ROOT_PATH: ${SHAREPOINT_ROOT_PATH:?Set the folder in the Microsoft drive}
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID:?Set the Microsoft tenant}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:?Set the Microsoft client ID}

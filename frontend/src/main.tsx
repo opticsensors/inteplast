@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query"
 import {
   createRouter,
+  defaultParseSearch,
   RouterProvider,
   stringifySearchWith,
 } from "@tanstack/react-router"
@@ -105,6 +106,13 @@ const router = createRouter({
   scrollRestoration: true,
   getScrollRestorationKey: (location) => location.pathname,
   stringifySearch: stringifySearchWith(JSON.stringify),
+  parseSearch: (query) => {
+    const parsed = defaultParseSearch(query)
+    const revision = new URLSearchParams(query).get("revision")
+    // Revision labels are identifiers: 2, 2.0 and 002 can refer to different drawings.
+    if (revision !== null && !revision.startsWith('"')) return { ...parsed, revision }
+    return parsed
+  },
 })
 declare module "@tanstack/react-router" {
   interface Register {

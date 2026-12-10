@@ -102,7 +102,7 @@ def report_path(relative: str, intern_roots: set[str]) -> bool:
         len(parts) >= 3
         and parts[1] == "interns"
         and not any(
-            support_folder(s) or s in {"customer", "customers"} for s in parts[2:-1]
+            support_folder(s) or s in {"customer", "customers", "revisiones anteriores"} for s in parts[2:-1]
         )
     )
 
@@ -143,7 +143,7 @@ def measurement_files(folder: str) -> list[SourceItem]:
                     "unavailable", "Selecciona la carpeta concreta de la pieza.", 422
                 )
             if entry.directory:
-                if entry.name.casefold() not in {"customer", "customers"}:
+                if entry.name.casefold() not in {"customer", "customers", "revisiones anteriores"}:
                     pending.extend(children(entry.path))
             elif role == "corrections":
                 if entry.suffix in {".xls", ".xlsm", ".xlsx", ".pptx", ".pdf"}:

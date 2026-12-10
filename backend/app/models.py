@@ -353,7 +353,7 @@ class ReferenceChoice(BaseModel):
     source_version: str | None = None
 
 
-PartFileKind = Literal["part", "scan", "mold", "drawing", "moldflow", "document"]
+PartFileKind = Literal["part", "scan", "mold", "drawing", "moldflow", "document", "header_excel"]
 
 
 class PartFileInput(BaseModel):

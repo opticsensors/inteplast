@@ -28,7 +28,7 @@ import {
   selectEvaluation,
   visibleCavities,
 } from "./measurementSelection"
-import type { Study } from "./types"
+import { usableMeasurement, type Entry, type Study } from "./types"
 
 export function Measurements({
   study,
@@ -37,6 +37,7 @@ export function Measurements({
   onDrawing,
   onSource,
   characteristics = [],
+  measuredChoices,
   correctionTexts = [],
   features = [],
   status,
@@ -44,6 +45,7 @@ export function Measurements({
   partSelected = true,
 }: {
   study?: Study
+  measuredChoices?: Study["measured_choices"]
   characteristics?: CharacteristicPublic[]
   correctionTexts?: CorrectionText[]
   features?: MetrologyFeature[]
@@ -57,7 +59,17 @@ export function Measurements({
 }) {
   const scope = consultationScope(features, search)
   const filtered = hasFeatureFilters(search)
-  const entries = consultationEntries(study, characteristics, scope)
+  const loaded = new Map(study?.catalog.entries.map(entry => [entry.id, entry]))
+  const entries: Entry[] = measuredChoices === undefined
+    ? consultationEntries(study, characteristics, scope)
+    : measuredChoices.map(choice => {
+        const detail = loaded.get(choice.id)
+        const series = detail?.series.filter(s => Object.values(s.records).some(samples =>
+          Object.values(samples).some(r => typeof r?.value === "number" && usableMeasurement(r))
+        )) ?? []
+        return { kind: "dimension", actions: [], reviewed_case: null, ...detail,
+          ...choice, revision: study?.measurement_revision, series }
+      }).sort((a,b) => a.id.localeCompare(b.id, "es", { numeric: true }))
   const entry = search.cota
     ? entries.find(
         (item) =>
@@ -77,13 +89,23 @@ export function Measurements({
       Object.values(series.records).flatMap((records) => Object.keys(records)),
     ),
   )
-  const samples = (study?.samples ?? []).filter(
-    (sample) => !selected || recordedSamples.has(sample),
+  const timelineSamples = (study?.samples ?? []).filter(
+    (sample) => recordedSamples.has(sample),
   )
+  const samples = timelineSamples.filter(sample => visible.some(cavity => {
+    const point = selected?.series.records[cavity]?.[sample]
+    return Number.isFinite(point?.value) && usableMeasurement(point)
+  }))
+  const positions = new Map(samples.map((sample, index) => [sample, index]))
   const intervals =
     study && entry && selected
-      ? correctionTimeline({ ...study, samples }, entry, selected)
+      ? correctionTimeline({ ...study, samples: timelineSamples }, entry, selected)
       : []
+  const plotIntervals = intervals.flatMap(interval => {
+    const from = positions.get(interval.before)
+    const to = positions.get(interval.after)
+    return from === undefined || to === undefined ? [] : [{ ...interval, from, to }]
+  })
   const interval =
     intervals.find((item) => item.id === search.interval) ??
     intervals.find((item) => item.comparison) ??
@@ -120,7 +142,7 @@ export function Measurements({
       >
         <CotaSearch
           disabled={!partSelected}
-          allowUnknown={!filtered}
+          allowUnknown={!filtered && measuredChoices === undefined}
           entries={entries}
           query={search.q ?? code}
           onQuery={(q) => onChange({ q }, true)}
@@ -145,7 +167,7 @@ export function Measurements({
           Correcciones
         </Button>
       </div>
-      {(scope || !code) && search.q?.trim() && entries.length > 0 && (
+      {(scope || !code) && (search.q?.trim() || measuredChoices !== undefined) && entries.length > 0 && (
         <CotaChoices
           key={`${search.feature ?? "all"}-${code ? "selected" : (search.q ?? "")}`}
           entries={code ? entries : findEntries(entries, search.q ?? "")}
@@ -263,7 +285,7 @@ export function Measurements({
               unit={selected.series.unit}
               visible={visible}
               onSource={onSource}
-              intervals={intervals}
+              intervals={plotIntervals}
               selectedInterval={correctionMode ? interval?.id : undefined}
               onInterval={(id) =>
                 onChange(

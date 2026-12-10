@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { FileSpreadsheet, Layers, Loader2, Plus, Trash2 } from "lucide-react"
+import { FileSpreadsheet, Loader2, Plus, Trash2 } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { type ComponentDefinition, PartsService } from "@/client"
 import { SearchField } from "@/components/Common/SearchField"
@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -50,15 +49,13 @@ function componentKey(name: string) {
  */
 export function PartComponents({
   partId,
-  defaultOpen = false,
   onClosed,
 }: {
   partId: string
-  defaultOpen?: boolean
   /** Al cerrar el diálogo, guardado o no. */
   onClosed?: (saved: boolean) => void
 }) {
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(true)
   const [draft, setDraft] = useState<ComponentDefinition[] | null>(null)
   // Fuentes que el usuario deja sin asignar: se guardan y no se vuelven a proponer.
   const [clearedDraft, setCleared] = useState<Set<string> | null>(null)
@@ -255,15 +252,6 @@ export function PartComponents({
   )
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8 shrink-0"
-        onClick={() => setOpen(true)}
-      >
-        <Layers className="size-4" />
-        Componentes
-      </Button>
       <Dialog
         open={open}
         onOpenChange={(value) => {
@@ -273,14 +261,10 @@ export function PartComponents({
           }
         }}
       >
-        <DialogContent className="max-h-[85vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl">
+        <DialogContent aria-describedby={undefined} className="max-h-[85vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Componentes</DialogTitle>
-            <DialogDescription>
-              Sin componentes, la pieza se lee como una sola. Con ellos, cada
-              archivo y hoja se asigna a uno; lo que coincide con su nombre
-              aparece propuesto.
-            </DialogDescription>
+
           </DialogHeader>
           <div className="min-h-0 overflow-y-auto">
             {query.isPending && (
@@ -495,7 +479,7 @@ export function PartComponents({
               disabled={save.isPending}
               onClick={() => close()}
             >
-              Cancelar
+              Volver
             </Button>
             <Button
               disabled={

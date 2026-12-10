@@ -58,6 +58,15 @@ export function MetrologyPage({
         ? 2500
         : false,
   })
+  // Share the overview with the initial request; selecting a cota only loads its series.
+  const overview = useQuery({
+    queryKey: ["part-evidence", partId, search.revision, search.snapshot, ""],
+    queryFn: () => EvidenceService.readPartEvidence({
+      partId: partId!, revision: search.revision, snapshotId: search.snapshot, cota: "",
+    }),
+    enabled: embedded && Boolean(partId && search.cota),
+    staleTime: 60_000,
+  })
   const visit = (
     id: string | undefined,
     values: PartSearch,
@@ -235,6 +244,7 @@ export function MetrologyPage({
       <Measurements
         study={study}
         correctionTexts={data?.correction_texts}
+        measuredChoices={embedded ? ((overview.data?.study.payload as Study | undefined)?.measured_choices ?? []) : undefined}
         characteristics={data?.characteristics ?? []}
         features={data?.features ?? []}
         status={status}

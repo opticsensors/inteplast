@@ -170,6 +170,25 @@ export function selectEvaluation(entry: Entry, search: PartSearch) {
     ? (search.height ?? "")
     : heights[0]
   const evaluations = byElement.filter((item) => item.height === height)
+  // The evaluation field can be blank or shared by several dimensional reports.
+  // Only expand ambiguous labels, keeping the original series IDs for selection.
+  const counts = new Map<string, number>()
+  for (const { label } of evaluations) counts.set(label, (counts.get(label) ?? 0) + 1)
+  for (const item of evaluations) {
+    if ((counts.get(item.label) ?? 0) < 2) continue
+    const cavities = Object.entries(item.series.records).filter(
+      ([, samples]) => Object.keys(samples).length > 0,
+    )
+    const first = cavities[0]
+    if (!first) continue
+    const record = Object.values(first[1])[0]
+    const locator = record?.source?.locator
+    if (!locator) continue
+    const cavity = cavities.length === 1 && /^c\d+$/.test(first[0])
+      ? `Cavidad ${first[0].slice(1)}`
+      : ""
+    item.label = [item.series.evaluation || item.series.label, cavity, locator].filter(Boolean).join(" · ")
+  }
   const selected =
     evaluations.find((item) => item.metric === search.evaluation) ??
     evaluations[0]

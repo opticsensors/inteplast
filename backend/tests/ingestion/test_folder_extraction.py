@@ -38,6 +38,23 @@ def test_reference_discovery_keeps_all_drawings(tmp_path, monkeypatch):
     assert not notices
 
 
+def test_structured_piece_proposes_one_stable_product_cad(monkeypatch):
+    from app.part_setup import ReferenceCandidate, proposed_reference
+
+    monkeypatch.setattr(settings, "ASSETS_FOLDER_LAYOUT", "structured")
+    choices = [
+        ReferenceCandidate(path=f"9000/design/{name}.stp", size=10, source_version="1")
+        for name in ("base", "lid", "electrode")
+    ]
+
+    def pick(files):
+        return proposed_reference("part", files, set(), folder_path="9000", part_choices=files)
+
+    assert pick(choices) in choices[:2]
+    assert pick(choices) == pick(choices[::-1])
+    assert pick(choices[2:]) is None
+
+
 def test_auxiliary_moulds_never_replace_the_assembly_when_order_changes():
     from app.part_setup import ReferenceCandidate, proposed_reference
 

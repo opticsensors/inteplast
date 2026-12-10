@@ -14,6 +14,9 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
 
 from app import automatic_measurements, measurement_imports, piece_folders, sharepoint
+from python_calamine import CalamineError
+
+from app.apqp import ApqpHeader, read_header
 from app.core.config import settings
 from app.evidence import queue, register_document, study_key
 from app.file_sources import (
@@ -64,6 +67,8 @@ class ReferenceCandidate(BaseModel):
 class ReferenceProposal(ReferenceChoice):
     candidates: list[ReferenceCandidate] = []
     include_candidates: bool = False
+    refresh_design: bool = False
+    obsolete_paths: list[str] = []
 
 
 class FeatureSuggestion(BaseModel):
@@ -72,6 +77,8 @@ class FeatureSuggestion(BaseModel):
 
 
 class FolderDiscovery(BaseModel):
+    apqp: str | None = None
+    apqp_header: ApqpHeader | None = None
     folder_path: str
     name: str
     references: list[ReferenceProposal]
@@ -207,7 +214,7 @@ def references(session: Session, part_id: uuid.UUID) -> dict[str, StoredFile]:
 
 
 def reference_candidates(
-    folder_path: str,
+    folder_path: str, *, design_paths: set[str] | None = None,
 ) -> tuple[dict[str, list[ReferenceCandidate]], list[str], set[str]]:
     """Read-only discovery, also used by the offline ingestion check.
 
@@ -224,6 +231,8 @@ def reference_candidates(
             for item in piece_folders.children(section.path):
                 if item.directory:
                     continue
+                if role == "design" and design_paths is not None:
+                    design_paths.add(item.path)
                 if role == "design" and item.suffix == ".icp":
                     icp_folders.add(section.path)
                     continue
@@ -345,19 +354,20 @@ def proposed_reference(
     folder_path: str,
     part_choices: list[ReferenceCandidate],
 ) -> ReferenceCandidate | None:
-    """Only a coherent single scope can receive a star. Order is for display."""
+    """Propose one primary reference for the requested file type."""
     if settings.ASSETS_FOLDER_LAYOUT == "structured" and kind == "drawing":
         return choices[0] if len(choices) == 1 else None
-    if (
-        kind == "part"
-        and len(choices) == 1
-        and re.search(
-            r"(?:^|[^a-z0-9])(?:electrodes?|electrodos?|tool[ _-]*mark|core|utillaje)(?:$|[^a-z0-9])",
-            PurePosixPath(choices[0].path).relative_to(folder_path).as_posix(),
-            re.I,
-        )
+    if kind == "part" and (
+        settings.ASSETS_FOLDER_LAYOUT == "structured" or len(choices) == 1
     ):
-        return None
+        eligible = [
+            c for c in choices if not re.search(
+                r"(?:^|[^a-z0-9])(?:electrodes?|electrodos?|tool[ _-]*mark|core|utillaje)(?:$|[^a-z0-9])",
+                PurePosixPath(c.path).relative_to(folder_path).as_posix(), re.I,
+            )
+        ]
+        # A reproducible draw keeps the same proposal across folder scans.
+        return min(eligible, key=lambda c: hashlib.sha256(c.path.encode()).digest(), default=None)
     if kind == "mold":
         eligible = [
             c
@@ -417,7 +427,7 @@ def proposed_reference(
 
 
 def discover(session: Session, folder_path: str) -> FolderDiscovery:
-    from app.part_files import primary_files
+    from app.part_files import primary_files, read_files
 
     if not folder_path:
         raise HTTPException(
@@ -430,14 +440,31 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
         if canonical != folder_path:
             folder_path = canonical
             root = source_item(folder_path, directory=True)
-    candidates, notices, icp_folders = reference_candidates(folder_path)
+    design_paths: set[str] = set()
+    candidates, notices, icp_folders = reference_candidates(folder_path, design_paths=design_paths)
     part = session.exec(select(Part).where(Part.folder_path == folder_path)).first()
     current = primary_files(session, part.id) if part else {}
     chosen = reference_choices(session, part.id) if part else {}
+    structured = settings.ASSETS_FOLDER_LAYOUT == "structured"
+    saved = read_files(session, part) if structured and part else []
     proposals = []
     for kind in KINDS:
         choices = sorted(candidates[kind], key=lambda item: item.path.casefold())
+        refresh_design = structured and kind in {"drawing", "part"}
+        available = {item.path: item for item in choices}
+        obsolete = []
+        if refresh_design:
+            for attachment in saved:
+                if attachment.kind != kind or not attachment.path or attachment.path in design_paths:
+                    continue
+                parent = PurePosixPath(attachment.path).parent
+                if parent.parent.as_posix() != folder_path or piece_folders.folder_role(parent.name) != "design":
+                    continue
+                obsolete.append(attachment.path)
         existing = current.get(kind)
+        replaced = bool(existing and existing.source_path in obsolete)
+        if replaced:
+            existing = None
         selected = (
             proposed_reference(
                 kind,
@@ -446,18 +473,25 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
                 folder_path=folder_path,
                 part_choices=candidates["part"],
             )
-            if kind not in chosen and not existing
+            if not existing and (
+                replaced or kind not in chosen
+                or (kind == "part" and settings.ASSETS_FOLDER_LAYOUT == "structured")
+            )
             else None
         )
         proposals.append(
             ReferenceProposal(
                 kind=kind,
+                refresh_design=refresh_design,
+                obsolete_paths=obsolete,
                 path=existing.source_path
                 if existing
                 else selected.path
                 if selected
                 else None,
-                source_version=existing.source_version
+                source_version=available[existing.source_path].source_version
+                if existing and existing.source_path in available
+                else existing.source_version
                 if existing
                 else selected.source_version
                 if selected
@@ -471,7 +505,28 @@ def discover(session: Session, folder_path: str) -> FolderDiscovery:
             notices.append(
                 f"{LABELS[kind]} sin principal verificable. Puedes elegirlo en la ficha."
             )
+    apqp = None
+    header = None
+    if settings.ASSETS_FOLDER_LAYOUT == "structured":
+        matches = [
+            item.path for item in piece_folders.children(folder_path)
+            if not item.directory and not item.name.startswith("~$")
+            and item.suffix in {".xls", ".xlsx", ".xlsm"}
+            and re.search(r"(?<![a-z0-9])apqp(?![a-z0-9])", item.name, re.I)
+        ]
+        if len(matches) == 1:
+            apqp = matches[0]
+            try:
+                header = read_header(item_file(source_item(apqp)), part.code if part else proposed_code(folder_path), session, notices)
+            except ValueError as exc:
+                notices.append(str(exc))
+            except (CalamineError, KeyError, OSError):
+                notices.append("No se pudo leer la cabecera del APQP.")
+        elif len(matches) > 1:
+            notices.append("Hay varios APQP en la carpeta. Deja solo el vigente en la raíz.")
     return FolderDiscovery(
+        apqp=apqp,
+        apqp_header=header,
         folder_path=folder_path,
         name=(part.name if part else None)
         or (root.local.name if root.local else root.name),

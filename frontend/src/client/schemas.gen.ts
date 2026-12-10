@@ -2368,6 +2368,7 @@ export const FolderChoiceSchema = {
 
 export const FolderDiscoverySchema = {
     properties: {
+        apqp: { anyOf: [{ type: 'string' }, { type: 'null' }], title: 'Apqp' },
         folder_path: {
             type: 'string',
             title: 'Folder Path'
@@ -4242,7 +4243,7 @@ export const PartFileInputSchema = {
         },
         kind: {
             type: 'string',
-            enum: ['part', 'scan', 'mold', 'drawing', 'moldflow', 'document'],
+            enum: ['part', 'scan', 'mold', 'drawing', 'moldflow', 'document', 'header_excel'],
             title: 'Kind'
         },
         name: {
@@ -4266,7 +4267,7 @@ export const PartFilePublicSchema = {
     properties: {
         kind: {
             type: 'string',
-            enum: ['part', 'scan', 'mold', 'drawing', 'moldflow', 'document'],
+            enum: ['part', 'scan', 'mold', 'drawing', 'moldflow', 'document', 'header_excel'],
             title: 'Kind'
         },
         name: {
@@ -5012,6 +5013,8 @@ export const ReferenceProposalSchema = {
             title: 'Candidates',
             default: []
         },
+        refresh_design: { type: 'boolean', title: 'Refresh Design', default: false },
+        obsolete_paths: { type: 'array', items: { type: 'string' }, title: 'Obsolete Paths', default: [] },
         include_candidates: {
             type: 'boolean',
             title: 'Include Candidates',

@@ -1,14 +1,20 @@
 # Próximos pasos
 
-## Siguiente implementación · Informe vigente de metrología (09/12/2026)
+Estado local del 09/12/2026. La [selección de informes oficiales](../docs/metrologia-informe-oficial.md) recoge los archivos de trabajo, las versiones archivadas y los seis soportes con sus muestreos probables.
 
-Aplicar la selección de un Excel vigente por variante y muestreo, conservar los distintos ensayos y detectar copias pendientes antes de combinar sus datos. La decisión está en la diapositiva 15 de la [presentación revisada](revision-excel-metrologia/antes-y-despues-revisado.html). El [estudio de los 372 libros y los criterios de aceptación](../conocimiento/seleccion-informes-metrologia-2026-12-09.md) identifica los casos de prueba y las seis consultas pendientes para INTEPLAST.
+## Excel de metrología · Copia reestructurada normalizada (09/12/2026)
 
-## Siguiente paso · Revisar juntos la propuesta del Excel de metrología (02/12/2026)
+Revisados los 372 libros internos y modificados 325. El [resultado y las comprobaciones](../conocimiento/normalizacion-excel-2026-12-09.md) recogen las presiones, las cotas, los libros recuperables y los casos pendientes para el lector y Metrología. La base de referencia se conserva para la siguiente importación de prueba.
 
-**Pendiente de revisión con Eduard antes de implementar cambios en el código.** Abrir la [presentación interactiva revisada](revision-excel-metrologia/antes-y-despues-revisado.html).
+## Implementado en local · Informe vigente de metrología (09/12/2026)
 
-Partir del ejemplo de la pieza 3051 y acordar qué debe figurar en los Excel y qué debe interpretar o mostrar la aplicación. La presentación incluye los ensayos por presión, la gráfica de Cotas y el vínculo entre el muestreo y el retoque en `HISTORY`. Al terminar la revisión, anotar aquí los cambios acordados y las dudas que queden para INTEPLAST. Implementar únicamente lo acordado.
+La aplicación selecciona el informe vigente por variante y muestreo, conserva los ensayos y detecta informes oficiales duplicados. La decisión está en la diapositiva 15 de la [presentación revisada](revision-excel-metrologia/antes-y-despues-revisado.html). El [estudio de los 372 libros y los criterios de aceptación](../conocimiento/seleccion-informes-metrologia-2026-12-09.md) recoge las dudas iniciales. Las decisiones aplicadas están en [el informe oficial](metrologia-informe-oficial.md) y el resultado en [la prueba local](prueba-local-metrologia-oficial.md).
+
+## Antecedente · Propuesta del Excel de metrología (02/12/2026)
+
+La propuesta inicial se conserva en la [presentación interactiva revisada](revision-excel-metrologia/antes-y-despues-revisado.html).
+
+La pieza 3051 sirvió de referencia para los ensayos por presión, la gráfica de cotas y la relación entre el muestreo y los retoques de `HISTORY`.
 
 ## Resuelto · Miniaturas en la sesión de Enric (07/12/2026)
 

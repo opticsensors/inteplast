@@ -17,6 +17,7 @@ from zipfile import ZipFile
 
 import xlrd
 
+from app.ingestion.reference_report import is_reference, read_reference
 from app.ingestion.formula_flags import FormulaAudit, inspect_formulas
 from app.ingestion.measurement_csv import UnsupportedMeasurementCsv, parse
 from app.ingestion.measurement_provenance import (
@@ -224,9 +225,8 @@ def workbook(path: Path) -> list[tuple[str, list[list[Any]]]]:
                 else posixpath.normpath("xl/" + target)
             )
             grid: list[list[Any]] = []
-            for row in ET.fromstring(archive.read(target)).findall(
-                "s:sheetData/s:row", ns
-            ):
+            sheet_xml = ET.fromstring(archive.read(target))
+            for row in sheet_xml.findall("s:sheetData/s:row", ns):
                 row_index = int(row.attrib["r"]) - 1
                 if row_index > 100000:
                     raise ValueError("Demasiadas filas en el libro.")
@@ -253,6 +253,19 @@ def workbook(path: Path) -> list[tuple[str, list[list[Any]]]]:
                     elif kind in {"e", "b"}:
                         value = None
                     grid[row_index][column - 1] = value
+            if len(grid) > 5 and grid[4] and grid[4][0] == "Presión del grupo":
+                from app.ingestion.formula_flags import coordinates
+                for merge in sheet_xml.findall("s:mergeCells/s:mergeCell", ns):
+                    ref = merge.get("ref", "").split(":")
+                    if len(ref) != 2 or not all(re.fullmatch(r"[A-Z]{1,3}5", address) for address in ref):
+                        continue
+                    first, _ = coordinates(ref[0])
+                    last, _ = coordinates(ref[1])
+                    if first > len(grid[4]) or last > len(grid[5]):
+                        continue
+                    grid[4].extend([""] * (last - len(grid[4])))
+                    for col in range(first, last):
+                        grid[4][col] = grid[4][first-1]
             result.append((sheet.attrib["name"], grid))
         return Workbook(result, audit)
 
@@ -597,6 +610,8 @@ def report_rows(
     diagnostics: list[dict[str, Any]] | None = None,
     component_sheets: set[str] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
+    if is_reference(sheets):
+        return read_reference(sheets, part_code, diagnostics)
     revisions = set()
     output: list[dict[str, Any]] = []
     structures = {}

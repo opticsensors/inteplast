@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { ChevronRight, File, Folder, Loader2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, File, Folder, Loader2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { FilesService, type SourceEntry } from "@/client"
@@ -8,7 +8,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -41,6 +40,7 @@ async function listAll(path: string, directoriesOnly: boolean) {
 export function SourceBrowser() {
   const [pick, setPick] = useState<SourcePick | null>(null)
   const [path, setPath] = useState("")
+  const [forward, setForward] = useState<string[]>([])
   const resolver = useRef<((path: string | null) => void) | null>(null)
   const { data: methods } = useLoginMethods()
 
@@ -56,6 +56,7 @@ export function SourceBrowser() {
         new Promise((resolve) => {
           resolver.current?.(null)
           resolver.current = resolve
+          setForward([])
           setPath(request.start ?? "")
           setPick(request)
         }),
@@ -87,32 +88,47 @@ export function SourceBrowser() {
 
   return (
     <Dialog open={pick !== null} onOpenChange={(open) => !open && finish(null)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>
             {folders ? "Elegir carpeta" : "Elegir archivo"}
           </DialogTitle>
-          <DialogDescription>{root} · SharePoint</DialogDescription>
         </DialogHeader>
         <nav
           aria-label="Carpeta actual"
           className="flex min-w-0 flex-wrap items-center gap-1 text-sm"
         >
-          {[root, ...segments].map((name, index) => (
-            <span key={`${index}-${name}`} className="flex items-center gap-1">
-              {index > 0 && (
-                <ChevronRight className="size-3.5 text-muted-foreground" />
-              )}
-              <button
-                type="button"
-                className="rounded px-1 hover:bg-muted disabled:font-medium disabled:hover:bg-transparent"
-                disabled={index === segments.length}
-                onClick={() => setPath(segments.slice(0, index).join("/"))}
-              >
-                {name}
-              </button>
-            </span>
-          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={!path}
+            title="Volver a la carpeta superior"
+            aria-label="Volver a la carpeta superior"
+            onClick={() => {
+              setForward([...forward, path])
+              setPath(segments.slice(0, -1).join("/"))
+            }}
+          >
+            <ArrowLeft />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={!forward.length}
+            title="Avanzar a la carpeta siguiente"
+            aria-label="Avanzar a la carpeta siguiente"
+            onClick={() => {
+              setPath(forward[forward.length - 1])
+              setForward(forward.slice(0, -1))
+            }}
+          >
+            <ArrowRight />
+          </Button>
+          <span className="min-w-0 flex-1 truncate font-medium" aria-live="polite">
+            {segments[segments.length - 1] ?? root}
+          </span>
         </nav>
         <div className="max-h-80 min-h-32 overflow-y-auto rounded-md border">
           {listing.isPending ? (
@@ -134,9 +150,14 @@ export function SourceBrowser() {
                   <button
                     type="button"
                     className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
-                    onClick={() =>
-                      entry.directory ? setPath(entry.path) : finish(entry.path)
-                    }
+                    onClick={() => {
+                      if (entry.directory) {
+                        setForward([])
+                        setPath(entry.path)
+                      } else {
+                        finish(entry.path)
+                      }
+                    }}
                   >
                     {entry.directory ? (
                       <Folder className="size-4 shrink-0 text-muted-foreground" />
@@ -160,11 +181,11 @@ export function SourceBrowser() {
         <DialogFooter>
           <DialogClose asChild>
             <Button type="button" variant="outline">
-              Cancelar
+              {folders ? "Volver" : "Cancelar"}
             </Button>
           </DialogClose>
           {folders && (
-            <Button type="button" disabled={!path} onClick={() => finish(path)}>
+            <Button type="button" disabled={!path || !listing.isSuccess} onClick={() => finish(path)}>
               Elegir esta carpeta
             </Button>
           )}

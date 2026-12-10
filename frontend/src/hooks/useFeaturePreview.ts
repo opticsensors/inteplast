@@ -36,6 +36,7 @@ export function useFeaturePreview({
   return {
     ref: check.ref,
     image: needsColor ? colored.image : (original ?? gray.image),
+    selection: cover?.face_colors?.layers.find(layer => layer.feature_id === featureId)?.selection,
     review: featureId && cover?.face_colors?.review[featureId],
     checking: check.checking || colored.loading || gray.loading,
     error: check.error ?? colorError ?? grayError,
