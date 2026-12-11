@@ -191,6 +191,15 @@ export function selectEvaluation(entry: Entry, search: PartSearch) {
       : ""
     item.label = [item.series.evaluation || item.series.label, cavity, locator].filter(Boolean).join(" · ")
   }
+  for (const item of evaluations) {
+    const sets = new Set<string>()
+    for (const records of Object.values(item.series.records)) {
+      for (const point of Object.values(records)) {
+        if (point?.trial_set) sets.add(point.trial_set)
+      }
+    }
+    if (sets.size) item.label += ` · ${Array.from(sets).join(", ")}`
+  }
   const selected =
     evaluations.find((item) => item.metric === search.evaluation) ??
     evaluations[0]

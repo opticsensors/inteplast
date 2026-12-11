@@ -468,7 +468,7 @@ export function MeasurementPlot({
             type="button"
             className="absolute size-4 rounded-full focus-visible:outline-2 focus-visible:outline-ring"
             style={{ left: hit.x - 8, top: hit.y - 8 }}
-            aria-label={`Consultar ${hit.name.toUpperCase()} · ${labels[hit.index]}${hit.point.label ? ` · ${hit.point.label}` : ""}`}
+            aria-label={`Consultar ${hit.name.toUpperCase()} · ${labels[hit.index]}${hit.point.trial_set ? ` · ${hit.point.trial_set}` : ""}${hit.point.label ? ` · ${hit.point.label}` : ""}`}
             aria-describedby={
               active?.id === hit.id && !pinned ? tooltipId : undefined
             }
@@ -539,7 +539,7 @@ export function MeasurementPlot({
                     style={{ backgroundColor: hit.color }}
                   />
                   <span>
-                    {hit.name.toUpperCase()}
+                    {hit.name.toUpperCase()}{hit.point.trial_set && ` · ${hit.point.trial_set}`}
                     {hit.point.label && (
                       <span className="block text-muted-foreground">
                         {hit.point.label}
