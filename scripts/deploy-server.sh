@@ -42,7 +42,7 @@ git fetch origin refs/heads/main:refs/remotes/origin/main
 git merge-base --is-ancestor HEAD origin/main || fail 'El servidor tiene commits propios o un historial divergente.'
 git merge --ff-only origin/main
 revision=$(git rev-parse --short HEAD)
-git log -1 --oneline
+git --no-pager log -1 --oneline
 [[ $mode != prepare ]] || exit 0
 [[ -f compose.server.yml ]] || fail 'Publica primero la configuracion de despliegue en main de GitHub.'
 
