@@ -703,7 +703,7 @@ def study(
             )
             series["records"].setdefault(cavity, {})[sample] = {
                 "value": value,
-                **({"trial_set": row["trial_set"]} if row.get("trial_set") else {}),
+                **{k: row[k] for k in ("trial_set", "process_pressure") if row.get(k)},
                 "original_error": row.get("original_value")
                 if "formula_error" in flags
                 else None,

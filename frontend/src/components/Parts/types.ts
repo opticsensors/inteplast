@@ -1,6 +1,7 @@
 export type EvidenceSource = { file_id: string; path: string; locator: string }
 export type Measurement = {
   trial_set?: string
+  process_pressure?: string
   value: number | null
   lower: number | null
   upper: number | null

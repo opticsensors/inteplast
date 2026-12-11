@@ -172,33 +172,48 @@ export function selectEvaluation(entry: Entry, search: PartSearch) {
     ? (search.height ?? "")
     : heights[0]
   const evaluations = byElement.filter((item) => item.height === height)
-  // The evaluation field can be blank or shared by several dimensional reports.
-  // Only expand ambiguous labels, keeping the original series IDs for selection.
-  const counts = new Map<string, number>()
-  for (const { label } of evaluations) counts.set(label, (counts.get(label) ?? 0) + 1)
-  for (const item of evaluations) {
-    if ((counts.get(item.label) ?? 0) < 2) continue
+  const reportOptions = evaluations.filter(({ series }) => series.id.includes("PPAP:"))
+  for (const item of reportOptions) {
+    const samples = new Set<string>()
+    const conditions = new Set<string>()
     const cavities = Object.entries(item.series.records).filter(
-      ([, samples]) => Object.keys(samples).length > 0,
+      ([, records]) => Object.values(records).some(Boolean),
     )
-    const first = cavities[0]
-    if (!first) continue
-    const record = Object.values(first[1])[0]
-    const locator = record?.source?.locator
-    if (!locator) continue
-    const cavity = cavities.length === 1 && /^c\d+$/.test(first[0])
-      ? `Cavidad ${first[0].slice(1)}`
-      : ""
-    item.label = [item.series.evaluation || item.series.label, cavity, locator].filter(Boolean).join(" · ")
-  }
-  for (const item of evaluations) {
-    const sets = new Set<string>()
-    for (const records of Object.values(item.series.records)) {
-      for (const point of Object.values(records)) {
-        if (point?.trial_set) sets.add(point.trial_set)
+    for (const [, records] of cavities) {
+      for (const [sample, point] of Object.entries(records)) {
+        if (!point) continue
+        samples.add(sample.split(".")[0])
+        if (point.trial_set) conditions.add(point.trial_set)
+        if (point.process_pressure) conditions.add(point.process_pressure)
       }
     }
-    if (sets.size) item.label += ` · ${Array.from(sets).join(", ")}`
+    const numbers = [...samples].sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
+    const context = numbers.length
+      ? (numbers.length === 1 ? "Muestreo " : "Muestreos ") + numbers.join(", ")
+      : ""
+    const cavity = cavities.length === 1 && /^c\d+$/.test(cavities[0][0])
+      ? `Cavidad ${cavities[0][0].slice(1)}`
+      : ""
+    item.label = [context, ...conditions, cavity, item.series.evaluation].filter(Boolean).join(" · ") || item.label
+  }
+  // Retain the report name only where the measurement context is ambiguous.
+  const groups = new Map<string, Evaluation[]>()
+  for (const item of reportOptions) {
+    const group = groups.get(item.label) ?? []
+    group.push(item)
+    groups.set(item.label, group)
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue
+    const occurrences = new Map<string, number>()
+    for (const item of group) {
+      const sheet = item.series.id.match(/PPAP:([^:]+)/)?.[1]
+      const name = sheet?.replace(/^(?:DR_)+/i, "").replace(/_/g, " ").trim()
+      if (name) item.label += ` · ${name}`
+      const index = (occurrences.get(item.label) ?? 0) + 1
+      occurrences.set(item.label, index)
+      if (index > 1) item.label += ` · Lectura ${index}`
+    }
   }
   const selected =
     evaluations.find((item) => item.metric === search.evaluation) ??
